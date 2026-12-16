@@ -1,0 +1,370 @@
+using System.Diagnostics;
+
+namespace StarSwarm;
+
+public enum GameState { Title, Playing, Paused, GameOver }
+
+/// <summary>
+/// Owns everything in the game and runs the main loop:
+/// read input -> update the world -> draw a frame, about 30 times per second.
+/// </summary>
+public class Game
+{
+    const double Dt = 1.0 / 30.0;            // length of one update step, in seconds
+    const int StartingLives = 3;
+    const int ExtraLifeEvery = 10_000;       // points needed for each bonus ship
+    const int MaxPlayerBullets = 2;
+    const double PlayerBulletSpeed = -35;    // rows per second (negative = up)
+
+    readonly int width, height;
+    readonly Renderer renderer;
+    readonly Starfield starfield;
+    readonly Player player;
+    readonly Formation formation;
+    readonly List<Bullet> bullets = new();
+    readonly List<Explosion> explosions = new();
+
+    GameState state = GameState.Title;
+    bool running = true;
+    double time;                             // total seconds since the game started (for animations)
+
+    int score, highScore, highScoreAtStart, lives, wave, nextExtraLife;
+    double bannerTimer;                      // "WAVE N" message; enemies don't dive while it shows
+    double respawnTimer, waveClearTimer, gameOverTimer;
+
+    public Game(int width, int height)
+    {
+        this.width = width;
+        this.height = height;
+        renderer = new Renderer(width, height);
+        starfield = new Starfield(width, height);
+        player = new Player(width, height - 2);
+        formation = new Formation(width);
+    }
+
+    // ------------------------------------------------------------------ main loop
+
+    public void Run()
+    {
+        var clock = Stopwatch.StartNew();
+        double last = clock.Elapsed.TotalSeconds;
+        double accumulated = 0;
+
+        while (running)
+        {
+            double now = clock.Elapsed.TotalSeconds;
+            accumulated += Math.Min(now - last, 0.25);   // don't try to catch up after a long stall
+            last = now;
+
+            Input.Update();
+
+            // Run the game logic in fixed steps so it plays at the same speed on every computer.
+            while (accumulated >= Dt)
+            {
+                Update(Dt);
+                Input.ClearPresses();
+                accumulated -= Dt;
+            }
+
+            Draw();
+
+            double wait = Dt - accumulated;
+            if (wait > 0.002) Thread.Sleep((int)(wait * 1000));
+        }
+    }
+
+    // ------------------------------------------------------------------ updating
+
+    void Update(double dt)
+    {
+        time += dt;
+        if (Input.Quit)
+        {
+            running = false;
+            return;
+        }
+
+        switch (state)
+        {
+            case GameState.Title:
+            case GameState.GameOver:
+                starfield.Update(dt);
+                if (Input.Start) StartGame();
+                break;
+
+            case GameState.Paused:
+                if (Input.Pause || Input.Start) state = GameState.Playing;
+                break;
+
+            case GameState.Playing:
+                if (Input.Pause)
+                {
+                    state = GameState.Paused;
+                    break;
+                }
+                starfield.Update(dt);
+                UpdatePlaying(dt);
+                break;
+        }
+    }
+
+    void StartGame()
+    {
+        score = 0;
+        lives = StartingLives;
+        wave = 0;
+        nextExtraLife = ExtraLifeEvery;
+        highScoreAtStart = highScore;
+        explosions.Clear();
+        player.Respawn();
+        state = GameState.Playing;
+        NextWave();
+    }
+
+    void NextWave()
+    {
+        wave++;
+        bullets.Clear();
+        formation.Spawn();
+        bannerTimer = 2.5;
+        waveClearTimer = 0;
+    }
+
+    void UpdatePlaying(double dt)
+    {
+        bannerTimer = Math.Max(0, bannerTimer - dt);
+
+        // --- Player
+        if (player.Alive)
+        {
+            player.Update(dt);
+            int playerShots = bullets.Count(b => b.FromPlayer);
+            if (player.TryFire(playerShots, MaxPlayerBullets))
+                bullets.Add(new Bullet(player.Left + 1, player.Y - 1, PlayerBulletSpeed, fromPlayer: true));
+        }
+        else if (lives > 0)
+        {
+            respawnTimer -= dt;
+            if (respawnTimer <= 0)
+            {
+                player.Respawn();
+                bullets.RemoveAll(b => !b.FromPlayer);   // give the player a fair restart
+            }
+        }
+
+        // --- Enemies
+        bool allowDives = bannerTimer <= 0 && player.Alive;
+        formation.Update(dt, wave, allowDives, player.X);
+
+        double enemyBulletSpeed = Math.Min(16 + wave, 26);
+        foreach (var enemy in formation.Enemies)
+        {
+            bool fires = enemy.Update(dt, formation.SlotX(enemy.Col), formation.SlotY(enemy.Row),
+                                      width, height, player.Y);
+            if (fires)
+                bullets.Add(new Bullet(enemy.Left + 1, enemy.ScreenRow + 1, enemyBulletSpeed, fromPlayer: false));
+        }
+
+        // --- Bullets
+        foreach (var bullet in bullets)
+        {
+            bullet.Update(dt);
+            if (bullet.Y < 1 || bullet.Y >= height) bullet.Alive = false;
+        }
+
+        CheckCollisions();
+
+        bullets.RemoveAll(b => !b.Alive);
+        formation.Enemies.RemoveAll(e => !e.Alive);
+
+        foreach (var explosion in explosions) explosion.Update(dt);
+        explosions.RemoveAll(e => e.Done);
+
+        // --- Wave cleared?
+        if (formation.Enemies.Count == 0 && lives > 0)
+        {
+            waveClearTimer += dt;
+            if (waveClearTimer >= 1.5) NextWave();
+        }
+
+        // --- Out of lives?
+        if (lives <= 0)
+        {
+            gameOverTimer -= dt;
+            if (gameOverTimer <= 0) state = GameState.GameOver;
+        }
+    }
+
+    void CheckCollisions()
+    {
+        // Player shots vs enemies
+        foreach (var bullet in bullets.Where(b => b.FromPlayer && b.Alive))
+        {
+            foreach (var enemy in formation.Enemies.Where(e => e.Alive))
+            {
+                if (bullet.Hits(enemy.Left, Enemy.Width, enemy.ScreenRow))
+                {
+                    bullet.Alive = false;
+                    DestroyEnemy(enemy);
+                    break;
+                }
+            }
+        }
+
+        if (!player.Alive || player.Invulnerable > 0) return;
+
+        // Enemy shots vs player
+        foreach (var bullet in bullets.Where(b => !b.FromPlayer && b.Alive))
+        {
+            if (bullet.Hits(player.Left, Player.Width, player.Y))
+            {
+                bullet.Alive = false;
+                KillPlayer();
+                return;
+            }
+        }
+
+        // Diving enemies crashing into the player
+        foreach (var enemy in formation.Enemies.Where(e => e.Alive && e.State == EnemyState.Diving))
+        {
+            bool sameRow = enemy.ScreenRow == player.Y;
+            bool overlaps = enemy.Left < player.Left + Player.Width && player.Left < enemy.Left + Enemy.Width;
+            if (sameRow && overlaps)
+            {
+                DestroyEnemy(enemy);
+                KillPlayer();
+                return;
+            }
+        }
+    }
+
+    void DestroyEnemy(Enemy enemy)
+    {
+        enemy.Alive = false;
+        explosions.Add(new Explosion(enemy.Left, enemy.ScreenRow));
+        AddScore(enemy.Points);
+    }
+
+    void KillPlayer()
+    {
+        player.Alive = false;
+        lives--;
+        explosions.Add(new Explosion(player.Left, player.Y, big: true));
+        respawnTimer = 1.5;
+        if (lives <= 0) gameOverTimer = 2.0;
+    }
+
+    void AddScore(int points)
+    {
+        score += points;
+        highScore = Math.Max(highScore, score);
+        while (score >= nextExtraLife)
+        {
+            lives++;
+            nextExtraLife += ExtraLifeEvery;
+        }
+    }
+
+    // ------------------------------------------------------------------ drawing
+
+    void Draw()
+    {
+        if (!renderer.PrepareWindow())
+        {
+            if (state == GameState.Playing) state = GameState.Paused;   // window too small: pause
+            return;
+        }
+
+        renderer.Clear();
+        starfield.Draw(renderer);
+
+        if (state == GameState.Title)
+        {
+            DrawTitle();
+        }
+        else
+        {
+            DrawPlayfield();
+            DrawHud();
+            if (state == GameState.Paused) DrawPaused();
+            if (state == GameState.GameOver) DrawGameOver();
+        }
+
+        renderer.Present();
+    }
+
+    void DrawPlayfield()
+    {
+        foreach (var enemy in formation.Enemies) enemy.Draw(renderer, time);
+
+        foreach (var bullet in bullets)
+        {
+            if (bullet.FromPlayer) renderer.Put(bullet.X, bullet.Row, '|', ConsoleColor.White);
+            else renderer.Put(bullet.X, bullet.Row, '!', ConsoleColor.Red);
+        }
+
+        player.Draw(renderer);
+        foreach (var explosion in explosions) explosion.Draw(renderer);
+
+        if (bannerTimer > 0 && state == GameState.Playing)
+        {
+            renderer.TextCentered(height / 2, $"W A V E   {wave}", ConsoleColor.Cyan);
+            renderer.TextCentered(height / 2 + 2, "GET READY", ConsoleColor.White);
+        }
+    }
+
+    void DrawHud()
+    {
+        renderer.Text(0, 0, $"SCORE {score:D6}", ConsoleColor.White);
+        renderer.TextCentered(0, $"HI {highScore:D6}", ConsoleColor.Red);
+
+        string ships = string.Concat(Enumerable.Repeat(" A", Math.Clamp(lives, 0, 6)));
+        string waveText = $"WAVE {wave} ";
+        renderer.Text(width - ships.Length - waveText.Length, 0, waveText, ConsoleColor.Cyan);
+        renderer.Text(width - ships.Length, 0, ships, ConsoleColor.Green);
+    }
+
+    void DrawTitle()
+    {
+        int y = 4;
+        renderer.TextCentered(y, "*   S T A R   S W A R M   *", ConsoleColor.Yellow);
+        renderer.TextCentered(y + 2, "an original terminal space shooter", ConsoleColor.DarkGray);
+
+        int x = (width - 27) / 2;
+        DrawLegendLine(x, y + 5, new Enemy(EnemyType.Commander, 0, 0, 0, 0), "COMMANDER", 150);
+        DrawLegendLine(x, y + 6, new Enemy(EnemyType.Striker, 0, 0, 0, 0), "STRIKER", 80);
+        DrawLegendLine(x, y + 7, new Enemy(EnemyType.Drone, 0, 0, 0, 0), "DRONE", 50);
+        renderer.TextCentered(y + 9, "Hit enemies while they dive for DOUBLE points!", ConsoleColor.Gray);
+
+        renderer.TextCentered(y + 12, "LEFT/RIGHT or A/D ... move ", ConsoleColor.Gray);
+        renderer.TextCentered(y + 13, "SPACE ............... fire ", ConsoleColor.Gray);
+        renderer.TextCentered(y + 14, "P ................... pause", ConsoleColor.Gray);
+        renderer.TextCentered(y + 15, "Q ................... quit ", ConsoleColor.Gray);
+
+        if ((int)(time * 2) % 2 == 0)
+            renderer.TextCentered(y + 18, "PRESS ENTER TO START", ConsoleColor.White);
+        renderer.TextCentered(y + 20, $"HIGH SCORE {highScore:D6}", ConsoleColor.Red);
+    }
+
+    void DrawLegendLine(int x, int y, Enemy sample, string name, int points)
+    {
+        renderer.Text(x, y, sample.Glyph(time), sample.Color);
+        renderer.Text(x + 5, y, name.PadRight(12, ' ') + $"{points,3} PTS", ConsoleColor.Gray);
+    }
+
+    void DrawPaused()
+    {
+        renderer.TextCentered(height / 2, "  P A U S E D  ", ConsoleColor.White);
+        renderer.TextCentered(height / 2 + 2, "  press P to continue  ", ConsoleColor.Gray);
+    }
+
+    void DrawGameOver()
+    {
+        int y = height / 2 - 3;
+        renderer.TextCentered(y, "  G A M E   O V E R  ", ConsoleColor.Red);
+        renderer.TextCentered(y + 2, $"  SCORE {score:D6}  ", ConsoleColor.White);
+        if (score > highScoreAtStart)
+            renderer.TextCentered(y + 3, "  NEW HIGH SCORE!  ", ConsoleColor.Yellow);
+        renderer.TextCentered(y + 6, "  ENTER = play again    Q = quit  ", ConsoleColor.Gray);
+    }
+}
