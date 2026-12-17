@@ -6,7 +6,7 @@ public class Player
     public const int Width = 3;
     const double Speed = 30;            // columns per second
     const double FireCooldown = 0.22;   // seconds between shots
-    const double RespawnShield = 2.0;   // seconds of invulnerability after respawning
+    const double RespawnShield = 4.0;   // seconds of invulnerability after respawning
 
     public double X;
     public readonly int Y;
@@ -59,7 +59,7 @@ public class Player
         // Blink while the respawn shield is up.
         if (Invulnerable > 0 && (int)(Invulnerable * 10) % 2 == 0) return;
 
-        r.Text(Left, Y, "/A\\", ConsoleColor.White);
-        r.Put(Left + 1, Y, 'A', ConsoleColor.Green);
+        r.Text(Left, Y, "/A\\", ConsoleColor.DarkBlue);
+        r.Put(Left + 1, Y, 'A', ConsoleColor.DarkRed);
     }
 }
