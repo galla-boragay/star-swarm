@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace StarSwarm;
 
-public enum GameState { Title, Playing, Paused, GameOver }
+public enum GameState { Title, Playing, Paused, GameOver, Goodbye }
 
 /// <summary>
 /// Owns everything in the game and runs the main loop:
@@ -15,8 +15,11 @@ public class Game
     const int ExtraLifeEvery = 10_000;       // points needed for each bonus ship
     const int MaxPlayerBullets = 2;
     const double PlayerBulletSpeed = -35;    // rows per second (negative = up)
+    const double GoodbyeSeconds = 2.5;       // how long the goodbye screen stays up
 
     readonly int width, height;
+    readonly string goodbyeMessage;
+    double goodbyeTimer;
     readonly Renderer renderer;
     readonly Starfield starfield;
     readonly Player player;
@@ -32,10 +35,11 @@ public class Game
     double bannerTimer;                      // "WAVE N" message; enemies don't dive while it shows
     double respawnTimer, waveClearTimer, gameOverTimer;
 
-    public Game(int width, int height)
+    public Game(int width, int height, string goodbyeMessage)
     {
         this.width = width;
         this.height = height;
+        this.goodbyeMessage = goodbyeMessage;
         renderer = new Renderer(width, height);
         starfield = new Starfield(width, height);
         player = new Player(width, height - 2);
@@ -78,9 +82,21 @@ public class Game
     void Update(double dt)
     {
         time += dt;
+
+        // The goodbye screen: keep the stars moving, count down, then end the program.
+        if (state == GameState.Goodbye)
+        {
+            starfield.Update(dt);
+            goodbyeTimer -= dt;
+            if (goodbyeTimer <= 0 || Input.Quit) running = false;   // pressing Q again skips the wait
+            return;
+        }
+
+        // Q (or Ctrl+C) doesn't stop right away; it switches to the goodbye screen first.
         if (Input.Quit)
         {
-            running = false;
+            state = GameState.Goodbye;
+            goodbyeTimer = GoodbyeSeconds;
             return;
         }
 
@@ -282,6 +298,10 @@ public class Game
         {
             DrawTitle();
         }
+        else if (state == GameState.Goodbye)
+        {
+            DrawGoodbye();   // only the stars (drawn above) plus the message: no score, enemies or ship
+        }
         else
         {
             DrawPlayfield();
@@ -350,6 +370,11 @@ public class Game
     {
         renderer.Text(x, y, sample.Glyph(time), sample.Color);
         renderer.Text(x + 5, y, name.PadRight(12, ' ') + $"{points,3} PTS", ConsoleColor.Gray);
+    }
+
+    void DrawGoodbye()
+    {
+        renderer.TextCentered(height / 2, goodbyeMessage, ConsoleColor.Yellow);
     }
 
     void DrawPaused()

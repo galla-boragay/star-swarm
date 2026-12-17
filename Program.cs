@@ -3,8 +3,9 @@
 
 using StarSwarm;
 
-const int FieldWidth = 60;   // columns the game uses
-const int FieldHeight = 29;  // rows the game uses (window needs one extra row)
+const int FieldWidth = 120;   // columns the game uses
+const int FieldHeight = 26;  // rows the game uses (window needs one extra row)
+const string GoodbyeMessage = "Thanks for Playing STAR SWARM!";  // shown over the stars when you quit
 
 // The game draws directly to a terminal window, so it can't run with redirected input/output.
 if (Console.IsOutputRedirected || Console.IsInputRedirected)
@@ -26,7 +27,7 @@ Console.Clear();
 
 try
 {
-    new Game(FieldWidth, FieldHeight).Run();
+    new Game(FieldWidth, FieldHeight, GoodbyeMessage).Run();
 }
 finally
 {
@@ -34,5 +35,3 @@ finally
     Console.Clear();
     Console.CursorVisible = true;
 }
-
-Console.WriteLine("Thanks for playing Star Swarm!");
