@@ -1,0 +1,744 @@
+# Learn C# with Star Swarm
+
+A step-by-step course that teaches C# basics by taking apart the Star Swarm game, one file at a time.
+Each lesson is about 30–60 minutes. Do them in order. Each one builds on the one before.
+
+> **Tip:** Open this file in VS Code with **Ctrl+Shift+V** (Markdown preview). You can then click file links like [Player.cs](Player.cs#L36) to jump straight to the code.
+
+---
+
+## The roadmap
+
+| # | Lesson | File | C# you'll learn |
+|---|---|---|---|
+| 0 | [Get ready](#lesson-0--get-ready) | none | How to study code safely with git |
+| 1 | [Where it all starts](#lesson-1--where-it-all-starts) | `Program.cs` | Statements, `const`, `if`, `try/finally` |
+| 2 | [Variables and types](#lesson-2--variables-and-types) | `Player.cs` | `int`, `double`, `bool`, `string`, `char`, `Math` |
+| 3 | [Classes and objects](#lesson-3--classes-and-objects) | `Bullet.cs` | `class`, `new`, constructors, fields, properties |
+| 4 | [Methods and decisions](#lesson-4--methods-and-decisions) | `Player.cs`, `Bullet.cs` | Methods, parameters, `return`, `&&` `\|\|` `!` |
+| 5 | [Enums and switch](#lesson-5--enums-and-switch) | `Enemy.cs` | `enum`, `switch`, `? :`, state machines |
+| 6 | [Static and the keyboard](#lesson-6--static-and-the-keyboard) | `Input.cs` | `static`, `while` loops |
+| 7 | [Arrays and loops](#lesson-7--arrays-and-loops) | `Starfield.cs`, `Renderer.cs` | Arrays, 2D arrays, `for`, `foreach`, `try/catch` |
+| 8 | [Lists and LINQ](#lesson-8--lists-and-linq) | `Formation.cs` | `List<T>`, lambdas, `Where`, `Count` |
+| 9 | [The game loop](#lesson-9--the-game-loop) | `Game.cs` | How every game runs, and why `dt` matters |
+| 10 | [Following one bullet](#lesson-10--following-one-bullet) | `Game.cs` | How all the classes work together |
+| 11 | [Text and formatting](#lesson-11--text-and-formatting) | `Game.cs` | String interpolation and format codes |
+| 12 | [Capstone projects](#lesson-12--capstone-projects) | your choice | Build your own features |
+
+**How to study each lesson** (the same 5 steps every time):
+
+1. **Read** the code the lesson points to.
+2. **Predict** what will happen before you change anything.
+3. **Change** it (each lesson has "Try it" tasks).
+4. **Run** it with `dotnet run` and see if your prediction was right.
+5. **Check yourself** with the questions at the end. Answers are hidden under ▶ arrows.
+
+---
+
+## Lesson 0 – Get ready
+
+**Make a practice branch** so you can experiment without breaking the real game on GitHub:
+
+```
+git switch -c practice
+```
+
+Two git commands you'll use a lot:
+
+| Command | What it does |
+|---|---|
+| `git restore .` | **Undo all your unsaved experiments** and go back to the last commit. ⚠️ It throws your changes away. |
+| `git switch main` | Go back to the original game. Run `git switch practice` to return. |
+
+**VS Code shortcuts** that make reading code much easier:
+
+| Shortcut | What it does |
+|---|---|
+| Hover the mouse over a word | Shows what it is (its type and its comment) |
+| **F12** | Jump to where something is defined |
+| **Shift+F12** | Show everywhere something is used |
+| **Ctrl+P** | Open a file by typing its name |
+| **Alt+←** | Jump back to where you were |
+
+---
+
+## Lesson 1 – Where it all starts
+
+📄 [Program.cs](Program.cs#L6-L38)
+
+Every C# program starts somewhere. In this project it's `Program.cs`, written in the same "top-level" style as your old greeting program: the code just runs from top to bottom.
+
+```csharp
+const int FieldWidth = 60;   // columns the game uses
+const int FieldHeight = 29;  // rows the game uses
+```
+
+- `//` starts a **comment**. The computer ignores it. It's a note for humans.
+- `int` means a whole number.
+- `const` means it can **never change**. Using names instead of raw numbers like `60` makes code easier to read.
+
+```csharp
+if (Console.IsOutputRedirected || Console.IsInputRedirected)
+{
+    Console.WriteLine("Star Swarm needs a real terminal window...");
+    return;
+}
+```
+
+- `if (condition) { ... }` runs the code inside the braces only when the condition is true.
+- `||` means **OR**: true if either side is true.
+- `return` stops the program right here.
+
+```csharp
+try
+{
+    new Game(FieldWidth, FieldHeight).Run();
+}
+finally
+{
+    Console.CursorVisible = true;
+}
+```
+
+- `new Game(...)` **creates** a game object (more about this in Lesson 3). `.Run()` starts it.
+- `try { } finally { }` means: "Run this, and **no matter what happens**, even a crash, run the `finally` part afterwards." Here that guarantees your terminal cursor comes back.
+
+> Skip `Console.CancelKeyPress += (_, e) => ...` for now. It's a lambda, which you'll meet in Lesson 8.
+
+**Try it**
+1. Change the goodbye message at the bottom of the file, run the game, then quit with Q.
+2. Change `FieldHeight` to `20`. What happens to the game? Change it back.
+
+**Check yourself**
+<details><summary>Why use <code>const int FieldWidth = 60</code> instead of typing 60 everywhere?</summary>
+If you want to change the width, you change it in one place. A name like <code>FieldWidth</code> also tells the reader what the number means.
+</details>
+<details><summary>What would go wrong without <code>finally</code>?</summary>
+If the game crashed, the cursor would stay hidden and your terminal colors could stay changed after the game closed.
+</details>
+
+---
+
+## Lesson 2 – Variables and types
+
+📄 [Player.cs](Player.cs#L6-L17)
+
+A **variable** is a named box that holds a value. Its **type** says what kind of value fits in the box.
+
+| Type | Holds | Example from the game |
+|---|---|---|
+| `int` | Whole numbers | `int Y` (the row the ship is on) |
+| `double` | Decimal numbers | `double X` (the ship moves smoothly between columns) |
+| `bool` | `true` or `false` | `bool Alive` |
+| `string` | Text | `"/A\\"` (the ship's picture) |
+| `char` | One single character | `'A'` (single quotes) |
+
+Three ways a value can be protected:
+
+| Keyword | Meaning | Example |
+|---|---|---|
+| *(nothing)* | Can change any time | `public double X;` |
+| `readonly` | Set once when the object is created, then fixed | `public readonly int Y;` |
+| `const` | Fixed forever, known before the program runs | `const double Speed = 30;` |
+
+Now look at [Player.Update](Player.cs#L36-L47):
+
+```csharp
+if (Input.Left) X -= Speed * dt;
+if (Input.Right) X += Speed * dt;
+X = Math.Clamp(X, 0, fieldWidth - Width);
+```
+
+- `X -= 5` is short for `X = X - 5`.
+- `dt` is the time since the last update, about 1/30 of a second. `Speed * dt` means "30 columns per **second**". There's more about this in Lesson 9.
+- `Math.Clamp(value, min, max)` keeps a number inside a range, so the ship can't leave the screen.
+
+In [Player.cs:26](Player.cs#L26), `(int)Math.Round(X)` rounds the decimal and **casts** it to an `int`. The screen has whole columns, so drawing needs an `int`.
+
+In [Player.cs:62](Player.cs#L62), `"/A\\"` uses `\\`. A backslash is special inside strings, so you type it twice to get one.
+
+**Try it**
+1. Change `Speed` to `60`. Then try `5`.
+2. Change `FireCooldown` to `0.05`. (Why do you still only get 2 shots at a time? You'll find out in Lesson 4.)
+3. Change the ship's look to `"<^>"` and its color to `ConsoleColor.Cyan`.
+
+**Check yourself**
+<details><summary>Why is <code>X</code> a <code>double</code> but <code>Left</code> an <code>int</code>?</summary>
+The ship moves a fraction of a column every update (30 × 1/30 = 1 column, but other speeds give fractions). Drawing on the screen needs a whole column number, so <code>Left</code> rounds it.
+</details>
+<details><summary>What's the difference between <code>'A'</code> and <code>"A"</code>?</summary>
+<code>'A'</code> is a <code>char</code> (exactly one character). <code>"A"</code> is a <code>string</code> (text that happens to be one character long).
+</details>
+
+---
+
+## Lesson 3 – Classes and objects
+
+📄 [Bullet.cs](Bullet.cs)
+
+This is the most important idea in C#:
+
+- A **class** is a **blueprint**. `class Bullet` describes what every bullet has (a position and a speed) and what it can do (move, check for hits).
+- An **object** is one **real thing** built from the blueprint with `new`. Every bullet on screen is a separate object.
+
+The parts of a class:
+
+```csharp
+public class Bullet
+{
+    public readonly int X;          // FIELDS: data each bullet holds
+    public double Y;
+
+    public Bullet(int x, double y, double speedY, bool fromPlayer)   // CONSTRUCTOR: runs once, on "new"
+    {
+        X = x;
+        Y = y;
+        ...
+    }
+
+    public int Row => (int)Math.Round(Y);   // PROPERTY: looks like a field, but is calculated each time
+
+    public void Update(double dt)            // METHOD: something a bullet can do
+    {
+        PrevY = Y;
+        Y += SpeedY * dt;
+    }
+}
+```
+
+- `public` means other classes can use it. `private` (or no keyword) means only this class can.
+- `=>` is a short way to write a property or method that's just one line.
+
+Here is where bullets get **created**, in [Game.cs:141-143](Game.cs#L141-L143):
+
+```csharp
+bullets.Add(new Bullet(player.Left + 1, player.Y - 1, PlayerBulletSpeed, fromPlayer: true));
+```
+
+The values in the brackets go into the constructor's parameters in order. `fromPlayer: true` is a **named argument**. The name is only there to make the code easier to read.
+
+**Try it**
+1. In [Game.cs](Game.cs#L17), change `PlayerBulletSpeed` from `-35` to `-70`. Why is it negative?
+2. Change `MaxPlayerBullets` from `2` to `6`.
+3. Find the other place a `new Bullet(...)` is created. Hint: select the word `Bullet` and press **Shift+F12**. Who fires that one?
+
+**Check yourself**
+<details><summary>If there are 5 bullets on screen, how many <code>Bullet</code> classes and how many <code>Bullet</code> objects exist?</summary>
+One class (the blueprint), five objects.
+</details>
+<details><summary>Why is the speed negative?</summary>
+Row 0 is the top of the screen, so going <b>up</b> means the row number gets <b>smaller</b>.
+</details>
+<details><summary>What does <code>readonly</code> stop you from doing?</summary>
+Changing the value after the constructor finishes. A bullet's column <code>X</code> never changes, so it's readonly. <code>Y</code> changes every frame, so it isn't.
+</details>
+
+---
+
+## Lesson 4 – Methods and decisions
+
+📄 [Player.TryFire](Player.cs#L49-L54) and 📄 [Bullet.Hits](Bullet.cs#L34-L40)
+
+A **method** is a named piece of code you can call. It can take **parameters** (inputs) and **return** a value (output).
+
+```csharp
+public bool TryFire(int bulletsOnScreen, int maxBullets)
+//     ^^^^ returns true/false    ^^^ two inputs
+{
+    if (!Alive || !Input.Fire || cooldown > 0 || bulletsOnScreen >= maxBullets) return false;
+    cooldown = FireCooldown;
+    return true;
+}
+```
+
+**Operators for making decisions:**
+
+| Operator | Meaning | | Operator | Meaning |
+|---|---|---|---|---|
+| `==` | equals | | `&&` | AND (both true) |
+| `!=` | not equal | | `\|\|` | OR (at least one true) |
+| `<` `>` `<=` `>=` | comparisons | | `!` | NOT (flips true/false) |
+
+The pattern above is called an **early return**: check all the reasons to say "no" first, then do the real work.
+
+Now read `Bullet.Hits`. It answers: "Did this bullet touch something at this position?"
+
+```csharp
+if (X < left || X >= left + width) return false;   // not in the right columns → miss
+int top = (int)Math.Round(Math.Min(PrevY, Y));
+int bottom = (int)Math.Round(Math.Max(PrevY, Y));
+return row >= top && row <= bottom;                 // did it pass through that row?
+```
+
+A bullet can jump more than one row per update. So instead of checking only where it **is**, the code checks every row it **passed through** since last time.
+
+**Try it**
+1. Write your **first method yourself**. Add this property to `Player`:
+   ```csharp
+   public int Center => Left + 1;
+   ```
+   Then in [Game.cs:143](Game.cs#L143), replace `player.Left + 1` with `player.Center`. Run it. The game should behave exactly the same.
+2. Answer the question from Lesson 2: why only 2 shots, even with a tiny cooldown?
+
+**Check yourself**
+<details><summary>List the reasons <code>TryFire</code> returns <code>false</code>.</summary>
+The ship is dead, Space isn't held, the cooldown hasn't run out, or there are already too many player bullets on screen.
+</details>
+<details><summary>What does <code>!Input.Fire</code> mean?</summary>
+"Fire is NOT pressed."
+</details>
+
+---
+
+## Lesson 5 – Enums and switch
+
+📄 [Enemy.cs](Enemy.cs)
+
+An **enum** is a type with a fixed list of named choices, so you can't make a typo like `"Comander"`:
+
+```csharp
+public enum EnemyType { Drone, Striker, Commander }
+```
+
+A **switch expression** picks a value based on which choice it is ([Enemy.cs:42-47](Enemy.cs#L42-L47)):
+
+```csharp
+int BasePoints => Type switch
+{
+    EnemyType.Commander => 150,
+    EnemyType.Striker => 80,
+    _ => 50,               // _ means "anything else"
+};
+```
+
+The **ternary operator** `condition ? a : b` is a one-line if/else ([Enemy.cs:50](Enemy.cs#L50)):
+
+```csharp
+public int Points => State == EnemyState.InFormation ? BasePoints : BasePoints * 2;
+```
+
+In words: "If it's in formation, it's worth BasePoints. Otherwise it's worth double."
+
+### The big idea: a state machine
+
+Each enemy is always in exactly **one** state, and [Enemy.Update](Enemy.cs#L87-L131) does something different for each one using a `switch` statement:
+
+```
+          spawn
+            │
+            ▼
+       ┌─────────┐   reached slot   ┌─────────────┐
+       │Returning│ ───────────────▶ │ InFormation │
+       └─────────┘                  └─────────────┘
+            ▲                              │ Formation picks it
+            │ fell off the bottom          ▼
+            │                        ┌─────────┐
+            └─────────────────────── │ Diving  │
+                                     └─────────┘
+```
+
+State machines are used everywhere in games: enemies, menus, even the whole game (see `GameState` in Lesson 10).
+
+Animation trick ([Enemy.cs:62](Enemy.cs#L62)): `%` is **remainder**. `(int)(time * 3) % 2` counts 0, 1, 0, 1… three times per second, which flips between the two pictures.
+
+**Try it**
+1. Make Commanders worth `500` points.
+2. Give Strikers a new look, like `"/W\\"` and `"\\W/"`, and a new color.
+3. Change `* 3` in `Glyph` to `* 10`. What happens?
+
+**Check yourself**
+<details><summary>Why is an enum better than using strings like <code>"Drone"</code>?</summary>
+The compiler catches typos, VS Code can auto-complete the choices, and you can see every possible value in one place.
+</details>
+<details><summary>Trace an enemy's states from the moment a wave starts until it's back home after a dive.</summary>
+Returning (flying in) → InFormation → Diving → (falls off the bottom) Returning → InFormation.
+</details>
+
+---
+
+## Lesson 6 – Static and the keyboard
+
+📄 [Input.cs](Input.cs#L30-L64)
+
+Usually you make objects with `new`. A **`static`** class is different: there's only **one** copy, shared by everyone, and you use it through the class name, as in `Input.Left` and `Input.Update()`. That makes sense here because there's only one keyboard.
+
+A **`while` loop** repeats as long as its condition is true:
+
+```csharp
+while (Console.KeyAvailable)            // as long as there are keys waiting...
+{
+    switch (Console.ReadKey(intercept: true).Key)
+    {
+        case ConsoleKey.LeftArrow:
+        case ConsoleKey.A:              // stacked cases: either key does the same thing
+            tapLeft = true;
+            break;                      // "done, leave the switch"
+        ...
+    }
+}
+```
+
+Two kinds of keys:
+- **Held** keys (`Left`, `Right`, `Fire`) stay `true` while you hold them, for smooth movement.
+- **Press** keys (`Start`, `Pause`, `Quit`) count once per press and are then cleared, so one press of P pauses only once.
+
+> `[DllImport("user32.dll")]` and `0x25` (a number written in hexadecimal) let C# ask Windows directly whether a key is held. This is advanced, so you only need to know it exists.
+
+**Try it**
+1. Make **W** also fire. Add `case ConsoleKey.W:` right under `case ConsoleKey.Spacebar:`.
+2. Make **R** start the game, just like Enter.
+
+**Check yourself**
+<details><summary>Why read keys in a <code>while</code> loop instead of reading just one?</summary>
+Several keys can pile up between frames. Reading them all keeps the input current and stops them from being printed on screen.
+</details>
+<details><summary>Why is <code>Input</code> static, but <code>Player</code> isn't?</summary>
+There's only ever one keyboard, but a class like <code>Bullet</code> needs many objects. (<code>Player</code> could be static too, but objects make it easy to add a second player later.)
+</details>
+
+---
+
+## Lesson 7 – Arrays and loops
+
+📄 [Starfield.cs](Starfield.cs) and 📄 [Renderer.cs](Renderer.cs)
+
+An **array** is a fixed-size row of boxes, numbered from **0**:
+
+```csharp
+stars = new Star[count];                 // make 35 empty slots
+for (int i = 0; i < count; i++)          // i = 0, 1, 2 ... 34
+{
+    stars[i] = new Star { X = ..., Y = ..., Speed = ... };   // object initializer
+}
+```
+
+The two main loops:
+
+| Loop | Use it when | Example |
+|---|---|---|
+| `for (int i = 0; i < n; i++)` | You need the position number | Filling the array above |
+| `foreach (var star in stars)` | You just want each item | [Starfield.Update](Starfield.cs#L32-L43) |
+
+`var` lets C# work out the type for you (here, `Star`).
+
+`int count = 35` in the constructor is a **default parameter**. If the caller doesn't pass a value, it's 35.
+
+### 2D arrays: the screen
+
+[Renderer.cs](Renderer.cs#L16-L17) stores the whole screen as a **grid**:
+
+```csharp
+readonly char[,] chars;            // chars[x, y] = the character at column x, row y
+```
+
+[Renderer.Clear](Renderer.cs#L32-L40) uses **nested loops** (a loop inside a loop) to visit every cell: for every row, go through every column.
+
+**Double buffering:** each frame, the game first draws everything into this grid (in memory, which is invisible and fast), then [Present](Renderer.cs#L91-L135) copies it to the terminal in one go. That's why the game doesn't flicker.
+
+[Renderer.Put](Renderer.cs#L43-L48) checks bounds first. Writing outside an array **crashes** the program (`IndexOutOfRangeException`).
+
+`try { } catch { }` handles errors. If the window is resized mid-draw, the error is **caught** and the game carries on instead of crashing.
+
+**Try it**
+1. In [Game.cs](Game.cs#L40), pass a third value: `new Starfield(width, height, 120)`.
+2. Change the star character `'.'` to `'+'`.
+3. For fun, in `Renderer.Clear`, change `' '` to `':'`. Now you can see the buffer. Change it back!
+4. Temporarily delete the bounds check line in `Put` and run the game. What happens when stars or enemies go off-screen? Then use `git restore Renderer.cs`.
+
+**Check yourself**
+<details><summary>An array has 35 items. What's the index of the last one?</summary>
+34, because counting starts at 0.
+</details>
+<details><summary>Why draw into memory first instead of straight to the terminal?</summary>
+Writing to the terminal is slow, and you'd see half-drawn frames (flicker). Drawing to memory first, then copying it all at once, looks smooth.
+</details>
+
+---
+
+## Lesson 8 – Lists and LINQ
+
+📄 [Formation.cs](Formation.cs)
+
+A **`List<T>`** is like an array that can **grow and shrink**. The `<Enemy>` part says what type it holds.
+
+```csharp
+public readonly List<Enemy> Enemies = new();
+Enemies.Clear();                     // remove everything
+Enemies.Add(new Enemy(...));         // add one to the end
+Enemies.Count                        // how many are in it
+```
+
+Arrays are good when the size never changes (the 35 stars). Lists are good when things come and go (enemies, bullets).
+
+Read [Formation.Spawn](Formation.cs#L35-L60). It uses nested `for` loops to build the grid, plus:
+- `if / else if / else` to pick the enemy type for each row.
+- `continue`, which means "skip the rest of this loop and go to the next item". It's used to leave the corner slots of the top row empty.
+
+### Lambdas and LINQ
+
+A **lambda** is a tiny function written inline: `e => e.State == EnemyState.InFormation`. Read it as "given an enemy `e`, is it in formation?"
+
+**LINQ** methods take lambdas and answer questions about a whole list ([Formation.cs:76-80](Formation.cs#L76-L80)):
+
+```csharp
+int outOfFormation = Enemies.Count(e => e.State != EnemyState.InFormation);   // how many match?
+var candidates = Enemies.Where(e => e.State == EnemyState.InFormation).ToList(); // only the matches
+```
+
+The first line does the same thing as this longer loop:
+
+```csharp
+int outOfFormation = 0;
+foreach (var e in Enemies)
+{
+    if (e.State != EnemyState.InFormation) outOfFormation++;
+}
+```
+
+`Math.Sin` makes the side-to-side sway in [SlotX](Formation.cs#L25-L30). A sine wave smoothly goes −1 → 1 → −1 forever.
+
+**Try it**
+1. Change `Rows = 4` to `Rows = 5`. Where do the extra enemies come from? (Look at the `else`.)
+2. Make the top row full of Commanders: remove the `if (col < 2 || col > 5) continue;` line.
+3. Change `SwayAmount` to `6`. (Don't go above 6, or the formation goes off-screen. Can you work out why from the numbers in `SlotX`?)
+4. Rewrite `Enemies.Count(...)` as the `foreach` loop shown above, run it, and confirm it still works.
+
+**Check yourself**
+<details><summary>When would you pick a <code>List</code> over an array?</summary>
+When the number of items changes while the program runs, like bullets being fired and destroyed.
+</details>
+<details><summary>Read this out loud: <code>bullets.Where(b => b.FromPlayer && b.Alive)</code></summary>
+"The bullets that are from the player and still alive."
+</details>
+
+---
+
+## Lesson 9 – The game loop
+
+📄 [Game.Run](Game.cs#L47-L74)
+
+Every video game ever made has a loop like this at its heart:
+
+```
+while the game is running:
+    1. read input       (Input.Update)
+    2. update the world (Update: move things, check hits)
+    3. draw a frame     (Draw)
+    4. wait a moment
+```
+
+It runs about **30 times per second** (`Dt = 1.0 / 30.0`).
+
+`Stopwatch` measures real time. The `accumulated` variable makes sure the game logic always runs in **equal steps of `Dt`**, even if the computer is briefly slow. That's called a **fixed timestep**.
+
+### Why everything is multiplied by `dt`
+
+`X += Speed * dt` means 30 columns **per second**, whatever the frame rate. If you forgot `dt` and wrote `X += Speed`, the ship would move 30 columns **per frame**, 900 columns per second!
+
+**Try it**
+1. Change `Dt` to `1.0 / 10.0` (10 updates per second). Run it. The game looks choppier, but **does the ship still cross the screen in the same time?** That's `dt` doing its job.
+2. While `Dt` is still `1.0 / 10.0`, notice bullets still hit enemies even though they jump 3–4 rows per update. That's thanks to the swept check in `Bullet.Hits` from Lesson 4. Change `Dt` back.
+
+**Check yourself**
+<details><summary>What are the 3 main steps of a game loop?</summary>
+Read input, update the world, draw.
+</details>
+<details><summary>Why multiply speeds by <code>dt</code>?</summary>
+So things move at the same speed in seconds no matter how many updates happen per second.
+</details>
+
+---
+
+## Lesson 10 – Following one bullet
+
+📄 [Game.cs](Game.cs)
+
+`Game` is the "boss" class that owns all the other objects. Its fields ([Game.cs:19-33](Game.cs#L19-L33)) hold one `Player`, one `Formation`, a `List<Bullet>`, a score and so on.
+
+The whole game is also a state machine. See `GameState` and the `switch` in [Game.Update](Game.cs#L78-L109): Title → Playing ⇄ Paused → GameOver → Playing…
+
+### Follow the journey of one shot
+
+Use **F12** to jump along as you read each step:
+
+| Step | What happens | Where |
+|---|---|---|
+| 1 | You hold Space, so `Input.Fire` becomes `true` | `Input.Update` |
+| 2 | `player.TryFire(...)` says yes | [Game.cs:141-143](Game.cs#L141-L143) |
+| 3 | `new Bullet(...)` is created and added to the `bullets` list | same line |
+| 4 | Every update, `bullet.Update(dt)` moves it up | [Game.cs:169-173](Game.cs#L169-L173) |
+| 5 | `CheckCollisions` asks `bullet.Hits(enemy...)` for each enemy | [Game.cs:198-212](Game.cs#L198-L212) |
+| 6 | On a hit: `bullet.Alive = false` and `DestroyEnemy(enemy)` | same |
+| 7 | `DestroyEnemy` adds an `Explosion` and calls `AddScore` | [Game.cs:241-246](Game.cs#L241-L246) |
+| 8 | `RemoveAll(b => !b.Alive)` deletes dead bullets from the list | [Game.cs:177](Game.cs#L177) |
+| 9 | `Draw` draws every bullet still alive as `|` | [Game.cs:300-304](Game.cs#L300-L304) |
+
+### An important rule
+
+Never remove items from a list **while a `foreach` is looping over it**. C# throws an error. That's why the game marks things `Alive = false` during the loop, then removes them all afterwards with `RemoveAll`.
+
+**Try it**
+1. **Debug display.** Add this line at the end of [DrawHud](Game.cs#L316-L325):
+   ```csharp
+   renderer.Text(0, height - 1, $"bullets:{bullets.Count} enemies:{formation.Enemies.Count}", ConsoleColor.DarkGray);
+   ```
+   Now you can watch the lists grow and shrink live. Real game developers do this all the time.
+2. Change `ExtraLifeEvery` to `1000` and watch extra ships appear. (Handy for testing!)
+3. Change `respawnTimer = 1.5` in `KillPlayer` to `5`.
+
+**Check yourself**
+<details><summary>Why set <code>Alive = false</code> instead of removing the bullet right away?</summary>
+The code is in the middle of a <code>foreach</code> over the list, and changing a list while looping over it causes an error. Marking it first and removing it later is safe.
+</details>
+<details><summary>Which class decides how many points a kill is worth, and which class adds them to the score?</summary>
+<code>Enemy.Points</code> decides. <code>Game.AddScore</code> adds them (and gives extra lives).
+</details>
+
+---
+
+## Lesson 11 – Text and formatting
+
+📄 [Game.DrawHud](Game.cs#L316-L325) and [Game.DrawTitle](Game.cs#L327-L347)
+
+**String interpolation:** put `$` before a string and use `{ }` to drop values inside:
+
+```csharp
+$"WAVE {wave}"            // → "WAVE 3"
+$"SCORE {score:D6}"       // → "SCORE 001250"  (D6 = at least 6 digits, padded with zeros)
+$"{points,3} PTS"         // → " 80 PTS"       (,3 = at least 3 characters wide)
+```
+
+Other useful string tools in the code:
+- `name.PadRight(12)` adds spaces on the right until the text is 12 characters long, so columns line up.
+- `string.Concat(Enumerable.Repeat(" A", lives))` repeats `" A"` once per life, giving the ship icons.
+
+**Try it**
+1. Show the score with 8 digits instead of 6.
+2. Add your own name to the title screen with `renderer.TextCentered(...)`.
+3. Change `"G A M E   O V E R"` to your own message.
+
+---
+
+## Lesson 12 – Capstone projects
+
+You now know enough C# to add real features. Try these **without looking at the solution first**. Use the hints, F12 and the earlier lessons. Commit each one that works on your `practice` branch:
+
+```
+git add .
+git commit -m "Add triple shot"
+```
+
+### ⭐ Project A: Triple shot (easy)
+Fire three bullets side by side instead of one.
+
+*Hint:* find where the player's bullet is created (Lesson 10, step 3).
+
+<details><summary>Solution</summary>
+
+In `Game.UpdatePlaying`:
+```csharp
+if (player.TryFire(playerShots, MaxPlayerBullets))
+{
+    bullets.Add(new Bullet(player.Left,     player.Y - 1, PlayerBulletSpeed, fromPlayer: true));
+    bullets.Add(new Bullet(player.Left + 1, player.Y - 1, PlayerBulletSpeed, fromPlayer: true));
+    bullets.Add(new Bullet(player.Left + 2, player.Y - 1, PlayerBulletSpeed, fromPlayer: true));
+}
+```
+Also raise `MaxPlayerBullets` to `6`. Otherwise one volley of 3 bullets already passes the limit of 2, and you can't fire again until most of them are gone.
+</details>
+
+### ⭐⭐ Project B: Save the high score to a file (medium)
+Right now the high score is forgotten when you close the game. Save it to `highscore.txt` and load it at startup.
+
+*New C#:* `File.Exists(path)`, `File.ReadAllText(path)`, `File.WriteAllText(path, text)`, `int.TryParse(text, out int number)`.
+
+<details><summary>Solution</summary>
+
+In `Game.cs`, add a constant:
+```csharp
+const string HighScoreFile = "highscore.txt";
+```
+At the end of the `Game` constructor, load it:
+```csharp
+if (File.Exists(HighScoreFile) && int.TryParse(File.ReadAllText(HighScoreFile), out int saved))
+    highScore = saved;
+```
+In `UpdatePlaying`, save it when the game ends:
+```csharp
+if (gameOverTimer <= 0)
+{
+    state = GameState.GameOver;
+    File.WriteAllText(HighScoreFile, highScore.ToString());
+}
+```
+Add `highscore.txt` to `.gitignore` so your score doesn't get uploaded.
+</details>
+
+### ⭐⭐ Project C: Tough Commanders (medium)
+Make Commanders take **2 hits**, and change their color after the first hit.
+
+*Hint:* each enemy needs a new field to remember its health. Then change what happens on a hit in `CheckCollisions`.
+
+<details><summary>Solution</summary>
+
+In `Enemy.cs`, add a field and set it in the constructor:
+```csharp
+public int Health;
+// inside the constructor:
+Health = type == EnemyType.Commander ? 2 : 1;
+```
+Change the Commander's color line:
+```csharp
+EnemyType.Commander => Health == 2 ? ConsoleColor.Yellow : ConsoleColor.Red,
+```
+In `Game.CheckCollisions`, replace the hit code:
+```csharp
+if (bullet.Hits(enemy.Left, Enemy.Width, enemy.ScreenRow))
+{
+    bullet.Alive = false;
+    enemy.Health--;
+    if (enemy.Health <= 0) DestroyEnemy(enemy);
+    break;
+}
+```
+</details>
+
+### ⭐⭐⭐ Project D: Your own enemy type (harder)
+Invent a fourth enemy, for example a fast "Scout" worth 300 points.
+
+*Checklist:*
+1. Add it to `enum EnemyType`.
+2. Add a case for it in `BasePoints`, `Color` and `Glyph`.
+3. Place some in `Formation.Spawn`.
+4. Add it to the title screen legend in `DrawTitle`.
+5. *(Bonus)* Make it dive faster. Look at how `StartDive` gets its `speed`.
+
+No solution for this one. It's yours!
+
+---
+
+## C# words cheat sheet
+
+| Word | Meaning | First seen |
+|---|---|---|
+| variable | A named box holding a value | Lesson 2 |
+| type | What kind of value: `int`, `double`, `bool`, `string`, `char` | Lesson 2 |
+| `const` / `readonly` | Can never change / set once in the constructor | Lesson 2 |
+| class | A blueprint | Lesson 3 |
+| object | One thing built from a class with `new` | Lesson 3 |
+| constructor | Code that runs when an object is created | Lesson 3 |
+| field | Data stored in an object | Lesson 3 |
+| property | Looks like a field, but is calculated (`=>`) | Lesson 3 |
+| method | A named action; can take parameters and return a value | Lesson 4 |
+| `public` / `private` | Usable by other classes / only inside this class | Lesson 3 |
+| `enum` | A fixed list of named choices | Lesson 5 |
+| `switch` | Do different things for different values | Lesson 5 |
+| state machine | Something that is always in exactly one state | Lesson 5 |
+| `static` | Belongs to the class itself; only one copy | Lesson 6 |
+| array | A fixed-size numbered list, starting at 0 | Lesson 7 |
+| `List<T>` | A list that can grow and shrink | Lesson 8 |
+| lambda | A tiny inline function: `x => x > 5` | Lesson 8 |
+| LINQ | List questions like `Where`, `Count`, `RemoveAll` | Lesson 8 |
+| game loop | Input → update → draw, forever | Lesson 9 |
+| `dt` | Time since the last update; makes speed per second | Lesson 9 |
+| `try` / `catch` / `finally` | Handle errors / always run cleanup | Lessons 1, 7 |
