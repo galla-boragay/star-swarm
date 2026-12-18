@@ -7,13 +7,13 @@
 <canvas id="screen" aria-label="Star Swarm game screen"></canvas>
 
 @code {
-    // Grid sizes in characters: a wide one like the terminal, and a tall one for phones held upright.
-    const int WideColumns = 120, WideRows = 26;
-    const int TallColumns = 40, TallRows = 36;
+    // The game fills any screen with as many characters as fit, between these limits.
+    const int MinColumns = 40, MaxColumns = 160;
+    const int MinRows = 26, MinTouchRows = 28, MaxRows = 48;   // the touch buttons need 2 extra rows
     const string GoodbyeMessage = "Thanks for Playing STAR SWARM!";
 
-    Game game = new(WideColumns, WideRows, GoodbyeMessage);
-    bool isTall;
+    Game? game;
+    int columns, rows;   // the size of the current game's grid
     DotNetObjectReference<Home>? self;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -27,25 +27,32 @@
 
     /// <summary>Plays one frame and returns the picture plus the grid size it was drawn with.</summary>
     [JSInvokable]
-    public Frame NextFrame(double elapsed, bool tallScreen)
+    public Frame NextFrame(double elapsed, double screenWidth, double screenHeight)
     {
-        // The phone was turned: switch layout, but never in the middle of a game.
-        if (tallScreen != isTall && !game.InProgress)
+        var size = GridFor(screenWidth, screenHeight);
+        if (game == null || (size != (columns, rows) && game.CanChangeSize))
         {
-            isTall = tallScreen;
-            int highScore = game.HighScore;
-            game = new Game(isTall ? TallColumns : WideColumns, isTall ? TallRows : WideRows, GoodbyeMessage)
-            {
-                HighScore = highScore,
-            };
+            (columns, rows) = size;
+            game = new Game(columns, rows, GoodbyeMessage) { HighScore = game?.HighScore ?? 0 };
         }
-        return new Frame(game.NextFrame(elapsed), isTall ? TallColumns : WideColumns, isTall ? TallRows : WideRows);
+        return new Frame(game.NextFrame(elapsed), columns, rows);
+    }
+
+    /// <summary>Picks the grid for this screen: the biggest letters that still leave room for everything.</summary>
+    static (int Columns, int Rows) GridFor(double screenWidth, double screenHeight)
+    {
+        // Each letter is twice as tall as it is wide.
+        int minRows = Input.TouchScreen ? MinTouchRows : MinRows;
+        double letterWidth = Math.Max(1, Math.Min(screenWidth / MinColumns, screenHeight / minRows / 2));
+        int fitColumns = (int)(screenWidth / letterWidth);
+        int fitRows = (int)(screenHeight / letterWidth / 2);
+        return (Math.Clamp(fitColumns, MinColumns, MaxColumns), Math.Clamp(fitRows, minRows, MaxRows));
     }
 
     [JSInvokable] public void SetTouchScreen(bool isTouch) => Input.TouchScreen = isTouch;
     [JSInvokable] public void KeyDown(string key) => Input.KeyDown(key);
     [JSInvokable] public void KeyUp(string key) => Input.KeyUp(key);
-    [JSInvokable] public void TouchStart(double column) => Input.TouchStart(column);
+    [JSInvokable] public bool Tap(double column, double row) => game?.Tap(column, row) ?? false;
     [JSInvokable] public void TouchMove(double column) => Input.TouchMove(column);
     [JSInvokable] public void TouchEnd() => Input.TouchEnd();
 
@@ -53,7 +60,7 @@
     public void LostFocus()
     {
         Input.ReleaseAll();
-        game.PauseIfPlaying();
+        game?.PauseIfPlaying();
     }
 
     public void Dispose() => self?.Dispose();

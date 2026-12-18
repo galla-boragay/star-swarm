@@ -3,21 +3,21 @@
 *Last updated: December 18, 2026*
 
 ## Checkpoint (Claude reads this first)
-- **Now:** on `web`. The web version works on this computer and is tested. It is **not committed yet** and not online.
-- **Next step:** commit on `web`, then put it on Vercel. Ask the user first. In Vercel: Add New > Project > import `star-swarm`.
+- **Now:** on `web`. The web version is online at https://star-swarm-dun.vercel.app. Done and tested, maybe not committed yet (check `git status`): border around the top text, touch buttons, a grid that fits any screen. The user is trying it on their phone and looking for more issues.
+- **Next step:** the installable web page (plays offline on a phone). **Wait for the user to say "installable web page start"**, then do the approved plan in `~/.claude/plans/i-have-a-question-dazzling-candle-of-8c134a46-55ed-4ee4-81e6-1d2ca0944859.md` in auto mode.
+- **Git:** the user is learning git and runs commit, merge and push themselves. Give them the commands. Vercel puts `main` online after each push.
 - **Play it:** terminal: `dotnet run`. Web: `dotnet run --project web`, then open http://localhost:5029
 - **How the code is split:**
   - Shared game files stay in the main folder. The web project links to them, so one change updates both versions.
   - Terminal-only: `Program.cs` and `*.Console.cs`. Browser-only: `web/*.Web.cs`, `web/Pages/Home.razor`, `web/wwwroot/js/starswarm.js`.
 - **Decisions:**
-  - Screen is 120x26 characters, or 40x36 on phones held upright (enemies stand closer together).
-  - Touch: drag to move, fires while touching, tap to start. Switching tabs or apps pauses the game.
-  - On the web, quitting shows the goodbye screen and then goes back to the title.
-  - The high score resets when the page is reloaded.
-- **Tested:** hidden desktop and phone-sized browsers, on the release build. Not tried on a real phone yet.
-- **For Vercel:** `vercel.json` runs `web/vercel-build.sh`, which downloads .NET and makes the site in `dist/wwwroot` (about 3 MB to download). Vercel puts the `main` branch online, so `main` must contain the web version first. The Vercel account is ready and linked to GitHub.
-- **Branches:** `web` has everything from `practice`. `git stash` "paused web version work" is now only a backup; delete it after the web commit, if the user agrees.
-- **APK:** not started. Needs Godot .NET, its export templates and maybe Java 17.
+  - Sizes: terminal 100x30 (set in `Program.cs`). The web version picks its grid from the screen size (`GridFor` in `Home.razor`): at least 40x26, or 40x28 on touch screens. It only changes size on the title screen or at "play again", never during a game.
+  - Top text stays 2 columns from the sides (1 on phones) and 1 row from the top. Stars still show there. The wave number stays in the right corner, ships to its left (at most 5 on phones).
+  - Touch: drag to move, fires while touching, tap to start, `[ PAUSE ]` and `[ QUIT ]` buttons at the top (`Game.Touch.cs`). Switching tabs or apps pauses the game.
+  - On the web, quitting shows the goodbye screen and then the title. The high score resets on reload.
+- **Versions, all in this one repo:** 1. installable web page, 2. real APK in C# (`android/`), 3. Godot APK (`godot/`). 2 and 3 each get their own plan later. `.apk` files go on GitHub Releases, not in commits. Ask before `dotnet workload install android`.
+- **Vercel:** `vercel.json` runs `web/vercel-build.sh`, which downloads .NET and makes the site in `dist/wwwroot`.
+- **Backup:** `git stash` "paused web version work" is no longer needed. Delete it only if the user agrees.
 
 ## What this project is
 **Star Swarm** is a retro arcade space shooter that runs in the Windows terminal, written in C#.

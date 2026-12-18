@@ -8,19 +8,20 @@ public class Formation
 {
     public const int Rows = 4, Cols = 8;
     const int WideSpacing = 6, NarrowSpacing = 4;   // columns between enemies; narrow is for phones
-    const int SpacingY = 2, TopRow = 3;
+    const int SpacingY = 2;
     const double SwayAmount = 4, SwaySpeed = 0.8;
 
     public readonly List<Enemy> Enemies = new();
 
-    readonly int fieldWidth;
+    readonly int fieldWidth, topRow;
     readonly int spacingX;
     double swayTime;
     double diveTimer;
 
-    public Formation(int fieldWidth)
+    public Formation(int fieldWidth, int topRow)
     {
         this.fieldWidth = fieldWidth;
+        this.topRow = topRow;
 
         // Use the wide spacing if the whole grid still fits while it sways left and right.
         double wideGrid = (Cols - 1) * WideSpacing + Enemy.Width + SwayAmount * 2;
@@ -35,7 +36,7 @@ public class Formation
         return left + col * spacingX + SwayAmount * Math.Sin(swayTime * SwaySpeed);
     }
 
-    public double SlotY(int row) => TopRow + row * SpacingY;
+    public double SlotY(int row) => topRow + row * SpacingY;
 
     /// <summary>Creates a fresh wave. Enemies start off-screen and fly in to their slots.</summary>
     public void Spawn()

@@ -15,8 +15,11 @@ public partial class Game
         set => highScore = value;
     }
 
-    /// <summary>True in the middle of a game (also while it's paused).</summary>
-    public bool InProgress => state is GameState.Playing or GameState.Paused;
+    /// <summary>
+    /// The grid can't change size in the middle of a game, and the game-over screen should stay readable.
+    /// So it only changes on the title screen, or when the player taps to play again.
+    /// </summary>
+    public bool CanChangeSize => state == GameState.Title || (state == GameState.GameOver && Input.Start);
 
     /// <summary>Moves the game forward and returns the new frame as text (see Renderer.Web.cs).</summary>
     public string NextFrame(double elapsed)

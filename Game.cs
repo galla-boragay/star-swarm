@@ -44,7 +44,7 @@ public partial class Game
         renderer = new Renderer(width, height);
         starfield = new Starfield(width, height);
         player = new Player(width, height - 2);
-        formation = new Formation(width);
+        formation = new Formation(width, topRow: Input.TouchScreen ? 5 : 3);   // leaves room for the touch buttons
     }
 
     // ------------------------------------------------------------------ main loop
@@ -291,6 +291,7 @@ public partial class Game
             if (state == GameState.Paused) DrawPaused();
             if (state == GameState.GameOver) DrawGameOver();
         }
+        DrawButtons();   // only on touch screens (see Game.Touch.cs)
     }
 
     void DrawPlayfield()
@@ -313,20 +314,30 @@ public partial class Game
         }
     }
 
+    /// <summary>Empty columns between the text and the sides of the screen.</summary>
+    int Margin => width < NarrowWidth ? 1 : 2;
+
     void DrawHud()
     {
-        renderer.Text(0, 0, $"SCORE {score:D6}", ConsoleColor.White);
-        renderer.TextCentered(0, $"HI {highScore:D6}", ConsoleColor.Red);
+        bool narrow = width < NarrowWidth;
+        int maxShips = narrow ? 5 : 6;    // on phones, keeps the lives from bumping into the high score
+        const int row = 1;                // one row down from the top edge
 
-        string ships = string.Concat(Enumerable.Repeat(" A", Math.Clamp(lives, 0, 6)));
-        string waveText = width < NarrowWidth ? $"W{wave} " : $"WAVE {wave} ";
-        renderer.Text(width - ships.Length - waveText.Length, 0, waveText, ConsoleColor.Cyan);
-        renderer.Text(width - ships.Length, 0, ships, ConsoleColor.Green);
+        renderer.Text(Margin, row, $"SCORE {score:D6}", ConsoleColor.White);
+        renderer.TextCentered(row, $"HI {highScore:D6}", ConsoleColor.Red);
+
+        // The wave number stays in the corner and the ships end just before it,
+        // so losing a ship doesn't move anything else.
+        string waveText = narrow ? $"W{wave}" : $"WAVE {wave}";
+        string ships = string.Concat(Enumerable.Repeat("A ", Math.Clamp(lives, 0, maxShips))) + " ";
+        int waveColumn = width - Margin - waveText.Length;
+        renderer.Text(waveColumn, row, waveText, ConsoleColor.Cyan);
+        renderer.Text(waveColumn - ships.Length, row, ships, ConsoleColor.Green);
     }
 
     void DrawTitle()
     {
-        int y = 4;
+        int y = (height - 21) / 2;   // the title screen is 21 rows tall: put it in the middle
         renderer.TextCentered(y, "*   S T A R   S W A R M   *", ConsoleColor.Yellow);
         renderer.TextCentered(y + 2, Tagline, ConsoleColor.DarkGray);
 
@@ -342,6 +353,8 @@ public partial class Game
         {
             renderer.TextCentered(y + 12, "DRAG ................ move ", ConsoleColor.Gray);
             renderer.TextCentered(y + 13, "HOLD ................ fire ", ConsoleColor.Gray);
+            renderer.TextCentered(y + 14, $"{PauseButton} ........... pause", ConsoleColor.Gray);
+            renderer.TextCentered(y + 15, $"{QuitButton} ............ quit ", ConsoleColor.Gray);
         }
         else
         {

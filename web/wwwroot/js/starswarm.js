@@ -44,8 +44,7 @@ window.starSwarm = {
         function nextFrame(now) {
             const elapsed = Math.max(0, (now - lastTime) / 1000);
             lastTime = now;
-            const tallScreen = window.innerHeight > window.innerWidth;
-            const frame = game.invokeMethod("NextFrame", elapsed, tallScreen);
+            const frame = game.invokeMethod("NextFrame", elapsed, window.innerWidth, window.innerHeight);
 
             if (frame.columns !== columns || frame.rows !== rows) {
                 columns = frame.columns;
@@ -68,16 +67,22 @@ window.starSwarm = {
         });
         window.addEventListener("keyup", e => game.invokeMethod("KeyUp", e.key.toLowerCase()));
 
-        // --- Touch (the mouse works too). Only the first finger steers.
+        // --- Touch (the mouse works too). Only the first finger steers, but any finger can press a button.
         let finger = null;
         const columnUnder = e => {
             const box = canvas.getBoundingClientRect();
             return (e.clientX - box.left) / box.width * columns;
         };
+        const rowUnder = e => {
+            const box = canvas.getBoundingClientRect();
+            return (e.clientY - box.top) / box.height * rows;
+        };
         window.addEventListener("pointerdown", e => {
-            if (finger !== null || e.button !== 0) return;
+            if (e.button !== 0) return;
+            const maySteer = game.invokeMethod("Tap", columnUnder(e), rowUnder(e));
+            if (!maySteer || finger !== null) return;
             finger = e.pointerId;
-            game.invokeMethod("TouchStart", columnUnder(e));
+            game.invokeMethod("TouchMove", columnUnder(e));
         });
         window.addEventListener("pointermove", e => {
             if (e.pointerId === finger) game.invokeMethod("TouchMove", columnUnder(e));

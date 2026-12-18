@@ -25,13 +25,7 @@ public static partial class Input
         UpdateHeld();
     }
 
-    /// <summary>A finger touched the screen: start the game if it's waiting, and steer to the finger.</summary>
-    public static void TouchStart(double column)
-    {
-        Start = true;
-        TouchMove(column);
-    }
-
+    /// <summary>Steers to the finger and keeps firing until TouchEnd.</summary>
     public static void TouchMove(double column)
     {
         TargetX = column;

@@ -23,7 +23,7 @@ public class Starfield
             stars[i] = new Star
             {
                 X = Random.Shared.Next(width),
-                Y = 1 + Random.Shared.NextDouble() * (height - 1),
+                Y = Random.Shared.NextDouble() * height,
                 Speed = 1.5 + Random.Shared.NextDouble() * 4.5,
             };
         }
@@ -36,7 +36,7 @@ public class Starfield
             star.Y += star.Speed * dt;
             if (star.Y >= height)
             {
-                star.Y = 1;
+                star.Y = 0;
                 star.X = Random.Shared.Next(width);
             }
         }
