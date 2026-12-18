@@ -1,6 +1,7 @@
 # Build output
 bin/
 obj/
+dist/
 
 # Editor / OS files
 .vs/

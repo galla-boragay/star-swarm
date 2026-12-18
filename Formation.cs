@@ -7,26 +7,32 @@ namespace StarSwarm;
 public class Formation
 {
     public const int Rows = 4, Cols = 8;
-    const int SpacingX = 6, SpacingY = 2, TopRow = 3;
+    const int WideSpacing = 6, NarrowSpacing = 4;   // columns between enemies; narrow is for phones
+    const int SpacingY = 2, TopRow = 3;
     const double SwayAmount = 4, SwaySpeed = 0.8;
 
     public readonly List<Enemy> Enemies = new();
 
     readonly int fieldWidth;
+    readonly int spacingX;
     double swayTime;
     double diveTimer;
 
     public Formation(int fieldWidth)
     {
         this.fieldWidth = fieldWidth;
+
+        // Use the wide spacing if the whole grid still fits while it sways left and right.
+        double wideGrid = (Cols - 1) * WideSpacing + Enemy.Width + SwayAmount * 2;
+        spacingX = wideGrid <= fieldWidth ? WideSpacing : NarrowSpacing;
     }
 
     /// <summary>Screen column of a slot right now (it moves as the formation sways).</summary>
     public double SlotX(int col)
     {
-        double gridWidth = (Cols - 1) * SpacingX + Enemy.Width;
+        double gridWidth = (Cols - 1) * spacingX + Enemy.Width;
         double left = (fieldWidth - gridWidth) / 2;
-        return left + col * SpacingX + SwayAmount * Math.Sin(swayTime * SwaySpeed);
+        return left + col * spacingX + SwayAmount * Math.Sin(swayTime * SwaySpeed);
     }
 
     public double SlotY(int row) => TopRow + row * SpacingY;

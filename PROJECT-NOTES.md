@@ -3,21 +3,21 @@
 *Last updated: December 18, 2026*
 
 ## Checkpoint (Claude reads this first)
-- **Now:** on `practice`. The game builds and runs. `CLAUDE.md` and this file are not committed yet.
-- **Next step:** build the web version, when the user says go.
-- **Web plan:** C# Blazor WebAssembly on the `web` branch, hosted on Vercel. Nothing to install. The user needs a free Vercel account.
-- **Started already:** `git stash` "paused web version work" (made on `web`) has:
-  - `Renderer` and `Input` split into shared files plus terminal-only `*.Console.cs` files
-  - an empty Blazor project in `web/`
-- **Still to do for web:**
-  1. Switch to `web` and restore the stash.
-  2. Split `Game.cs` the same way (the terminal loop goes in `Game.Console.cs`).
-  3. Make `MyFirstApp.csproj` ignore `web/`, and link the shared game files into the web project.
-  4. Draw the character grid on a canvas. Add keyboard, plus touch: drag to move, auto-fire while touching.
-  5. Phones held upright get a narrower grid (about 40 columns), so enemy spacing must shrink to fit.
-  6. Test in a browser, then deploy.
-- **Not on `web`:** the goodbye screen and ship changes exist only on `practice`.
-- **APK:** not started. Needs Godot .NET, its export templates and maybe Java 17. Do the web version first.
+- **Now:** on `web`. The web version works on this computer and is tested. It is **not committed yet** and not online.
+- **Next step:** commit on `web`, then put it on Vercel. Ask the user first. In Vercel: Add New > Project > import `star-swarm`.
+- **Play it:** terminal: `dotnet run`. Web: `dotnet run --project web`, then open http://localhost:5029
+- **How the code is split:**
+  - Shared game files stay in the main folder. The web project links to them, so one change updates both versions.
+  - Terminal-only: `Program.cs` and `*.Console.cs`. Browser-only: `web/*.Web.cs`, `web/Pages/Home.razor`, `web/wwwroot/js/starswarm.js`.
+- **Decisions:**
+  - Screen is 120x26 characters, or 40x36 on phones held upright (enemies stand closer together).
+  - Touch: drag to move, fires while touching, tap to start. Switching tabs or apps pauses the game.
+  - On the web, quitting shows the goodbye screen and then goes back to the title.
+  - The high score resets when the page is reloaded.
+- **Tested:** hidden desktop and phone-sized browsers, on the release build. Not tried on a real phone yet.
+- **For Vercel:** `vercel.json` runs `web/vercel-build.sh`, which downloads .NET and makes the site in `dist/wwwroot` (about 3 MB to download). Vercel puts the `main` branch online, so `main` must contain the web version first. The Vercel account is ready and linked to GitHub.
+- **Branches:** `web` has everything from `practice`. `git stash` "paused web version work" is now only a backup; delete it after the web commit, if the user agrees.
+- **APK:** not started. Needs Godot .NET, its export templates and maybe Java 17.
 
 ## What this project is
 **Star Swarm** is a retro arcade space shooter that runs in the Windows terminal, written in C#.
@@ -33,7 +33,7 @@ It's my first C# project. I'm using it to learn C# with the lessons in `LEARN-CS
 |---|---|---|
 | `main` | The finished game and the C# tutorial | ✅ Yes |
 | `practice` | My learning playground: goodbye screen, respawn shield and ship colors | ❌ Only on my computer |
-| `web` | Empty for now (same as `main`) | ❌ Only on my computer |
+| `web` | Everything from `practice`, plus the browser version | ❌ Only on my computer |
 
 ## What's done
 - [x] Researched Galaga-style games and planned Star Swarm
@@ -42,12 +42,13 @@ It's my first C# project. I'm using it to learn C# with the lessons in `LEARN-CS
 - [x] Wrote the C# tutorial (`LEARN-CSHARP.md`)
 - [x] Added a goodbye screen when quitting (on `practice`)
 - [x] Wrote the resume entry (below)
+- [x] Built the web version, for computers and phones (on `web`, not online yet)
 
 ## What's next
 - [ ] Keep going with `LEARN-CSHARP.md`. I'm on **Lesson 1**.
 
 ## Ideas for later (paused, no rush)
-- **Web version** you can play in a browser, hosted on Vercel. Some early work is saved in a git "stash" called *"paused web version work"*.
+- **Put the web version online** with Vercel. It already works on my computer.
 - **Android app (APK).** Not started.
 - **README** for the GitHub page.
 

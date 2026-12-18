@@ -1,0 +1,62 @@
+@page "/"
+@implements IDisposable
+@inject IJSRuntime JS
+
+<PageTitle>Star Swarm</PageTitle>
+
+<canvas id="screen" aria-label="Star Swarm game screen"></canvas>
+
+@code {
+    // Grid sizes in characters: a wide one like the terminal, and a tall one for phones held upright.
+    const int WideColumns = 120, WideRows = 26;
+    const int TallColumns = 40, TallRows = 36;
+    const string GoodbyeMessage = "Thanks for Playing STAR SWARM!";
+
+    Game game = new(WideColumns, WideRows, GoodbyeMessage);
+    bool isTall;
+    DotNetObjectReference<Home>? self;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        self = DotNetObjectReference.Create(this);
+        await JS.InvokeVoidAsync("starSwarm.start", self);   // see wwwroot/js/starswarm.js
+    }
+
+    // JavaScript calls the methods below.
+
+    /// <summary>Plays one frame and returns the picture plus the grid size it was drawn with.</summary>
+    [JSInvokable]
+    public Frame NextFrame(double elapsed, bool tallScreen)
+    {
+        // The phone was turned: switch layout, but never in the middle of a game.
+        if (tallScreen != isTall && !game.InProgress)
+        {
+            isTall = tallScreen;
+            int highScore = game.HighScore;
+            game = new Game(isTall ? TallColumns : WideColumns, isTall ? TallRows : WideRows, GoodbyeMessage)
+            {
+                HighScore = highScore,
+            };
+        }
+        return new Frame(game.NextFrame(elapsed), isTall ? TallColumns : WideColumns, isTall ? TallRows : WideRows);
+    }
+
+    [JSInvokable] public void SetTouchScreen(bool isTouch) => Input.TouchScreen = isTouch;
+    [JSInvokable] public void KeyDown(string key) => Input.KeyDown(key);
+    [JSInvokable] public void KeyUp(string key) => Input.KeyUp(key);
+    [JSInvokable] public void TouchStart(double column) => Input.TouchStart(column);
+    [JSInvokable] public void TouchMove(double column) => Input.TouchMove(column);
+    [JSInvokable] public void TouchEnd() => Input.TouchEnd();
+
+    [JSInvokable]
+    public void LostFocus()
+    {
+        Input.ReleaseAll();
+        game.PauseIfPlaying();
+    }
+
+    public void Dispose() => self?.Dispose();
+
+    public record Frame(string Text, int Columns, int Rows);
+}

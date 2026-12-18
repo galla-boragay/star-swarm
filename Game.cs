@@ -1,14 +1,13 @@
-using System.Diagnostics;
-
 namespace StarSwarm;
 
 public enum GameState { Title, Playing, Paused, GameOver, Goodbye }
 
 /// <summary>
-/// Owns everything in the game and runs the main loop:
-/// read input -> update the world -> draw a frame, about 30 times per second.
+/// Owns everything in the game: the rules, the score and what gets drawn.
+/// Each version runs the main loop (read input -> update the world -> draw a frame) its own way:
+/// Game.Console.cs for the terminal, web/Game.Web.cs for the browser.
 /// </summary>
-public class Game
+public partial class Game
 {
     const double Dt = 1.0 / 30.0;            // length of one update step, in seconds
     const int StartingLives = 3;
@@ -16,6 +15,7 @@ public class Game
     const int MaxPlayerBullets = 2;
     const double PlayerBulletSpeed = -35;    // rows per second (negative = up)
     const double GoodbyeSeconds = 2.5;       // how long the goodbye screen stays up
+    const int NarrowWidth = 60;              // below this many columns we use shorter texts (phones)
 
     readonly int width, height;
     readonly string goodbyeMessage;
@@ -29,6 +29,7 @@ public class Game
 
     GameState state = GameState.Title;
     bool running = true;
+    double accumulated;                      // real time that the game logic hasn't used up yet
     double time;                             // total seconds since the game started (for animations)
 
     int score, highScore, highScoreAtStart, lives, wave, nextExtraLife;
@@ -48,32 +49,18 @@ public class Game
 
     // ------------------------------------------------------------------ main loop
 
-    public void Run()
+    /// <summary>
+    /// Moves the game forward by the real time that passed since the last frame.
+    /// The logic runs in fixed steps so it plays at the same speed on every computer.
+    /// </summary>
+    void Advance(double elapsed)
     {
-        var clock = Stopwatch.StartNew();
-        double last = clock.Elapsed.TotalSeconds;
-        double accumulated = 0;
-
-        while (running)
+        accumulated += Math.Min(elapsed, 0.25);   // don't try to catch up after a long stall
+        while (accumulated >= Dt)
         {
-            double now = clock.Elapsed.TotalSeconds;
-            accumulated += Math.Min(now - last, 0.25);   // don't try to catch up after a long stall
-            last = now;
-
-            Input.Update();
-
-            // Run the game logic in fixed steps so it plays at the same speed on every computer.
-            while (accumulated >= Dt)
-            {
-                Update(Dt);
-                Input.ClearPresses();
-                accumulated -= Dt;
-            }
-
-            Draw();
-
-            double wait = Dt - accumulated;
-            if (wait > 0.002) Thread.Sleep((int)(wait * 1000));
+            Update(Dt);
+            Input.ClearPresses();
+            accumulated -= Dt;
         }
     }
 
@@ -283,14 +270,9 @@ public class Game
 
     // ------------------------------------------------------------------ drawing
 
+    /// <summary>Draws one frame onto the renderer's grid (showing the grid is up to each version).</summary>
     void Draw()
     {
-        if (!renderer.PrepareWindow())
-        {
-            if (state == GameState.Playing) state = GameState.Paused;   // window too small: pause
-            return;
-        }
-
         renderer.Clear();
         starfield.Draw(renderer);
 
@@ -309,8 +291,6 @@ public class Game
             if (state == GameState.Paused) DrawPaused();
             if (state == GameState.GameOver) DrawGameOver();
         }
-
-        renderer.Present();
     }
 
     void DrawPlayfield()
@@ -339,7 +319,7 @@ public class Game
         renderer.TextCentered(0, $"HI {highScore:D6}", ConsoleColor.Red);
 
         string ships = string.Concat(Enumerable.Repeat(" A", Math.Clamp(lives, 0, 6)));
-        string waveText = $"WAVE {wave} ";
+        string waveText = width < NarrowWidth ? $"W{wave} " : $"WAVE {wave} ";
         renderer.Text(width - ships.Length - waveText.Length, 0, waveText, ConsoleColor.Cyan);
         renderer.Text(width - ships.Length, 0, ships, ConsoleColor.Green);
     }
@@ -348,21 +328,31 @@ public class Game
     {
         int y = 4;
         renderer.TextCentered(y, "*   S T A R   S W A R M   *", ConsoleColor.Yellow);
-        renderer.TextCentered(y + 2, "an original terminal space shooter", ConsoleColor.DarkGray);
+        renderer.TextCentered(y + 2, Tagline, ConsoleColor.DarkGray);
 
         int x = (width - 27) / 2;
         DrawLegendLine(x, y + 5, new Enemy(EnemyType.Commander, 0, 0, 0, 0), "COMMANDER", 150);
         DrawLegendLine(x, y + 6, new Enemy(EnemyType.Striker, 0, 0, 0, 0), "STRIKER", 80);
         DrawLegendLine(x, y + 7, new Enemy(EnemyType.Drone, 0, 0, 0, 0), "DRONE", 50);
-        renderer.TextCentered(y + 9, "Hit enemies while they dive for DOUBLE points!", ConsoleColor.Gray);
+        renderer.TextCentered(y + 9, width < NarrowWidth
+            ? "Hit diving enemies for DOUBLE points!"
+            : "Hit enemies while they dive for DOUBLE points!", ConsoleColor.Gray);
 
-        renderer.TextCentered(y + 12, "LEFT/RIGHT or A/D ... move ", ConsoleColor.Gray);
-        renderer.TextCentered(y + 13, "SPACE ............... fire ", ConsoleColor.Gray);
-        renderer.TextCentered(y + 14, "P ................... pause", ConsoleColor.Gray);
-        renderer.TextCentered(y + 15, "Q ................... quit ", ConsoleColor.Gray);
+        if (Input.TouchScreen)
+        {
+            renderer.TextCentered(y + 12, "DRAG ................ move ", ConsoleColor.Gray);
+            renderer.TextCentered(y + 13, "HOLD ................ fire ", ConsoleColor.Gray);
+        }
+        else
+        {
+            renderer.TextCentered(y + 12, "LEFT/RIGHT or A/D ... move ", ConsoleColor.Gray);
+            renderer.TextCentered(y + 13, "SPACE ............... fire ", ConsoleColor.Gray);
+            renderer.TextCentered(y + 14, "P ................... pause", ConsoleColor.Gray);
+            renderer.TextCentered(y + 15, "Q ................... quit ", ConsoleColor.Gray);
+        }
 
         if ((int)(time * 2) % 2 == 0)
-            renderer.TextCentered(y + 18, "PRESS ENTER TO START", ConsoleColor.White);
+            renderer.TextCentered(y + 18, Input.TouchScreen ? "TAP TO START" : "PRESS ENTER TO START", ConsoleColor.White);
         renderer.TextCentered(y + 20, $"HIGH SCORE {highScore:D6}", ConsoleColor.Red);
     }
 
@@ -380,7 +370,7 @@ public class Game
     void DrawPaused()
     {
         renderer.TextCentered(height / 2, "  P A U S E D  ", ConsoleColor.White);
-        renderer.TextCentered(height / 2 + 2, "  press P to continue  ", ConsoleColor.Gray);
+        renderer.TextCentered(height / 2 + 2, Input.TouchScreen ? "  tap to continue  " : "  press P to continue  ", ConsoleColor.Gray);
     }
 
     void DrawGameOver()
@@ -390,6 +380,6 @@ public class Game
         renderer.TextCentered(y + 2, $"  SCORE {score:D6}  ", ConsoleColor.White);
         if (score > highScoreAtStart)
             renderer.TextCentered(y + 3, "  NEW HIGH SCORE!  ", ConsoleColor.Yellow);
-        renderer.TextCentered(y + 6, "  ENTER = play again    Q = quit  ", ConsoleColor.Gray);
+        renderer.TextCentered(y + 6, Input.TouchScreen ? "  TAP = play again  " : "  ENTER = play again    Q = quit  ", ConsoleColor.Gray);
     }
 }
