@@ -3,8 +3,8 @@
 
 using StarSwarm;
 
-const int FieldWidth = 120;   // columns the game uses
-const int FieldHeight = 26;  // rows the game uses (window needs one extra row)
+const int FieldWidth = 100;   // columns the game uses
+const int FieldHeight = 30;  // rows the game uses (window needs one extra row)
 const string GoodbyeMessage = "Thanks for Playing STAR SWARM!";  // shown over the stars when you quit
 
 // The game draws directly to a terminal window, so it can't run with redirected input/output.
