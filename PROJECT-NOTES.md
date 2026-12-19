@@ -3,8 +3,9 @@
 *Last updated: December 19, 2026*
 
 ## Checkpoint (Claude reads this first)
-- **Now:** on `web`. The game is online at https://star-swarm-dun.vercel.app and installed on the user's Android phone. New and tested here: the ship also moves up and down, and quitting on the main menu closes the web version. Maybe not committed or pushed yet (check `git status`).
-- **Next step:** after the user pushes, check the live site, and ask if `[ QUIT ]` on the main menu closes the app on their phone (it couldn't be tested here). After that: the real APK in C#, with its own plan.
+- **Now:** the game is online at https://star-swarm-dun.vercel.app and installed on the user's Android phone. Moving up and down and quitting from the main menu are pushed, and tested on the live site.
+- **Pause:** the user's paid Claude plan ends around 2026-12-22, for about a month. Meanwhile they learn alone with `LEARN-CSHARP.md` (month plan, fixed and tested tasks, projects A to F) and `GIT-GUIDE.md`, on the `practice` branch.
+- **Next step, when the user is back:** run `git log --oneline --all -15` to see what they made alone, and ask how the lessons went. Ask if `[ QUIT ]` on the main menu closes the app on their phone (it couldn't be tested here). Then the real APK in C#, with its own plan.
 - **Git:** the user is learning git and runs commit, merge and push themselves. Give them the commands. Vercel puts `main` online after each push.
 - **Play it:** terminal: `dotnet run`. Web: `dotnet run --project web`, then open http://localhost:5029
 - **How the code is split:**
@@ -34,24 +35,26 @@ It's my first C# project. I'm using it to learn C# with the lessons in `LEARN-CS
 
 | Branch | What's on it | On GitHub? |
 |---|---|---|
-| `main` | The finished game and the C# tutorial | ✅ Yes |
-| `practice` | My learning playground: goodbye screen, respawn shield and ship colors | ❌ Only on my computer |
-| `web` | Everything from `practice`, plus the browser version | ❌ Only on my computer |
+| `main` | The finished game (terminal and web) and the guides. Pushing it updates the live site | ✅ Yes |
+| `web` | Changes for the real game, before they go to `main` | ❌ Only on my computer |
+| `practice` | My playground for the lessons. Run `git merge main` there first, it's older | ❌ Only on my computer |
 
 ## What's done
 - [x] Researched Galaga-style games and planned Star Swarm
 - [x] Built the game: enemy formation, dive attacks, score, lives, waves
 - [x] Put it on GitHub
 - [x] Wrote the C# tutorial (`LEARN-CSHARP.md`)
-- [x] Added a goodbye screen when quitting (on `practice`)
+- [x] Added a goodbye screen when quitting
 - [x] Wrote the resume entry (below)
-- [x] Built the web version, for computers and phones (on `web`, not online yet)
+- [x] Built the web version, for computers and phones, and put it online
+- [x] Made it installable and playable offline, with its own logo
+- [x] Added moving up and down, and a real quit from the main menu
+- [x] Wrote the git guide (`GIT-GUIDE.md`) and a plan for learning alone
 
 ## What's next
-- [ ] Keep going with `LEARN-CSHARP.md`. I'm on **Lesson 1**.
+- [ ] Keep going with `LEARN-CSHARP.md`. I'm on **Lesson 1**. The month plan is at the top of that file.
 
 ## Ideas for later (paused, no rush)
-- **Put the web version online** with Vercel. It already works on my computer.
 - **Android app (APK).** Not started.
 - **README** for the GitHub page.
 
@@ -63,6 +66,8 @@ Developer | Personal Project | C#, .NET, Git/GitHub
 - About 1,080 lines of object-oriented C# across 10 classes, published on GitHub at github.com/galla-boragay/star-swarm
 
 ## Handy git commands
+The full guide is [GIT-GUIDE.md](GIT-GUIDE.md).
+
 | Command | What it does |
 |---|---|
 | `git status` | Shows which branch I'm on and what changed |

@@ -24,6 +24,7 @@ Each lesson is about 30–60 minutes. Do them in order. Each one builds on the o
 | 10 | [Following one bullet](#lesson-10--following-one-bullet) | `Game.cs` | How all the classes work together |
 | 11 | [Text and formatting](#lesson-11--text-and-formatting) | `Game.cs` | String interpolation and format codes |
 | 12 | [Capstone projects](#lesson-12--capstone-projects) | your choice | Build your own features |
+| 13 | [One game, two versions](#lesson-13--one-game-two-versions) | `web/` | `partial`, nullable types, sharing code |
 
 **How to study each lesson** (the same 5 steps every time):
 
@@ -33,14 +34,99 @@ Each lesson is about 30–60 minutes. Do them in order. Each one builds on the o
 4. **Run** it with `dotnet run` and see if your prediction was right.
 5. **Check yourself** with the questions at the end. Answers are hidden under ▶ arrows.
 
+> **Line numbers move.** The links jump to a line number. After you change a file they can be a few lines off. Then press **Ctrl+F** and search for the name instead.
+
+---
+
+## Learning on your own
+
+You don't need an AI to finish this course. Every "Check yourself" question has its answer under the ▶ arrow, and almost every project has a solution.
+
+### A plan for one month
+
+About 3 sessions a week, 30–60 minutes each. Falling behind is fine; just continue where you stopped. Put an `x` between the brackets when you finish something: `[x]`.
+
+**Week 1: first steps**
+- [ ] Lesson 0, and the "Practice drill" in [GIT-GUIDE.md](GIT-GUIDE.md)
+- [ ] Lesson 1
+- [ ] Lesson 2
+
+**Week 2: the building blocks**
+- [ ] Lesson 3 (the most important one, so take your time)
+- [ ] Lesson 4
+- [ ] Lesson 5
+
+**Week 3: many things at once**
+- [ ] Lesson 6
+- [ ] Lesson 7
+- [ ] Lesson 8
+
+**Week 4: the whole game**
+- [ ] Lesson 9
+- [ ] Lesson 10
+- [ ] Lesson 11
+
+**After that, in any order**
+- [ ] Project A (triple shot)
+- [ ] Project E (a fence for the ship)
+- [ ] Project B (save the high score)
+- [ ] Project C (tough Commanders)
+- [ ] Lesson 13 (how the web version works)
+- [ ] Project F (power-ups)
+- [ ] Project D (your own enemy)
+
+### One session
+
+1. **5 minutes:** say out loud what the last lesson was about, without looking.
+2. **30 minutes:** do the lesson with the 5 steps above.
+3. **10 minutes:** change something the lesson *didn't* ask for. This is where you learn the most.
+4. **Last:** `git restore .` to throw the experiment away, or commit it to keep it.
+5. **Finished the lesson?** *Now* put the `x` in the plan and save it: `git commit -am "Finish lesson 1"`. Do this after step 4, because `git restore .` erases an `x` you haven't committed.
+
+### When you're stuck
+
+**1. Read the first error.** One mistake can cause ten errors, so fix the first one and run again. This is how to read it:
+
+```
+Player.cs(70,32): error CS1002: ; expected
+   file  line,column    code    what's wrong
+```
+
+**2. Look it up here.** These are the ones you'll meet most:
+
+| Error | It means | Usual fix |
+|---|---|---|
+| `CS1002: ; expected` | A `;` is missing | Add it at the end of that line |
+| `CS1513: } expected` | A `}` is missing | Count your braces. The real spot is often higher up |
+| `CS0103: The name ... does not exist` | C# doesn't know this name | Check for a typo or a wrong capital letter |
+| `CS1061: ... does not contain a definition for ...` | That object has no such field or method | Check the spelling, or add it to the class |
+| `CS0266: Cannot implicitly convert type 'double' to 'int'` | You put a decimal in a whole-number box | Cast it: `(int)Math.Round(value)` |
+| `CS0029: Cannot implicitly convert type ...` | Wrong type, like `"3"` instead of `3` | Use the right kind of value |
+| `CS0191: A readonly field cannot be assigned to` | You're changing something that's fixed | Remove `readonly`, if it really should change |
+| `... being used by another process` | The game is still running somewhere | Quit it in the other terminal, then try again |
+
+**3. See what you changed.** `git diff` shows every line. Is there one you didn't mean to touch?
+
+**4. Undo half.** Put half of your changes back and run it again. Now you know which half has the problem.
+
+**5. Start over.** `git restore .` and try again. The second time always goes faster.
+
+**6. Ask.** Search the web for the error code, or use any free AI chat. Paste the error plus the 10 or so lines around it, and write: *"I'm a C# beginner. Explain what's wrong and give me a hint, but not the full answer."*
+
+**Free places to read more**
+- [A tour of C#](https://learn.microsoft.com/dotnet/csharp/tour-of-csharp/): short lessons from Microsoft
+- [C# documentation](https://learn.microsoft.com/dotnet/csharp/): look up any C# word
+- [Compiler messages](https://learn.microsoft.com/dotnet/csharp/language-reference/compiler-messages/): what the `CS` codes mean
+
 ---
 
 ## Lesson 0 – Get ready
 
-**Make a practice branch** so you can experiment without breaking the real game on GitHub:
+**Use your practice branch** so you can experiment without breaking the real game. You already have one, but it's older than the game. Bring it up to date (do this once):
 
 ```
-git switch -c practice
+git switch practice
+git merge main
 ```
 
 Two git commands you'll use a lot:
@@ -48,7 +134,9 @@ Two git commands you'll use a lot:
 | Command | What it does |
 |---|---|
 | `git restore .` | **Undo all your unsaved experiments** and go back to the last commit. ⚠️ It throws your changes away. |
-| `git switch main` | Go back to the original game. Run `git switch practice` to return. |
+| `git switch web` | Go back to the real game. Run `git switch practice` to return. Commit or undo your changes first. |
+
+Everything else about git is in [GIT-GUIDE.md](GIT-GUIDE.md).
 
 **VS Code shortcuts** that make reading code much easier:
 
@@ -69,13 +157,13 @@ Two git commands you'll use a lot:
 Every C# program starts somewhere. In this project it's `Program.cs`, written in the same "top-level" style as your old greeting program: the code just runs from top to bottom.
 
 ```csharp
-const int FieldWidth = 60;   // columns the game uses
-const int FieldHeight = 29;  // rows the game uses
+const int FieldWidth = 100;   // columns the game uses
+const int FieldHeight = 30;  // rows the game uses
 ```
 
 - `//` starts a **comment**. The computer ignores it. It's a note for humans.
 - `int` means a whole number.
-- `const` means it can **never change**. Using names instead of raw numbers like `60` makes code easier to read.
+- `const` means it can **never change**. Using names instead of raw numbers like `100` makes code easier to read.
 
 ```csharp
 if (Console.IsOutputRedirected || Console.IsInputRedirected)
@@ -92,7 +180,7 @@ if (Console.IsOutputRedirected || Console.IsInputRedirected)
 ```csharp
 try
 {
-    new Game(FieldWidth, FieldHeight).Run();
+    new Game(FieldWidth, FieldHeight, GoodbyeMessage).Run();
 }
 finally
 {
@@ -106,11 +194,11 @@ finally
 > Skip `Console.CancelKeyPress += (_, e) => ...` for now. It's a lambda, which you'll meet in Lesson 8.
 
 **Try it**
-1. Change the goodbye message at the bottom of the file, run the game, then quit with Q.
-2. Change `FieldHeight` to `20`. What happens to the game? Change it back.
+1. Change the text of `GoodbyeMessage` near the top of the file, run the game, then quit with Q.
+2. Change `FieldHeight` to `20`. What happens to the game? Which line of the title screen is gone? Change it back.
 
 **Check yourself**
-<details><summary>Why use <code>const int FieldWidth = 60</code> instead of typing 60 everywhere?</summary>
+<details><summary>Why use <code>const int FieldWidth = 100</code> instead of typing 100 everywhere?</summary>
 If you want to change the width, you change it in one place. A name like <code>FieldWidth</code> also tells the reader what the number means.
 </details>
 <details><summary>What would go wrong without <code>finally</code>?</summary>
@@ -127,7 +215,7 @@ A **variable** is a named box that holds a value. Its **type** says what kind of
 
 | Type | Holds | Example from the game |
 |---|---|---|
-| `int` | Whole numbers | `int Y` (the row the ship is on) |
+| `int` | Whole numbers | `int Row` (the row the ship is drawn on) |
 | `double` | Decimal numbers | `double X` (the ship moves smoothly between columns) |
 | `bool` | `true` or `false` | `bool Alive` |
 | `string` | Text | `"/A\\"` (the ship's picture) |
@@ -163,7 +251,7 @@ In [Player.cs:80](Player.cs#L80), `"/A\\"` uses `\\`. A backslash is special ins
 **Try it**
 1. Change `Speed` to `60`. Then try `5`.
 2. Change `FireCooldown` to `0.05`. (Why do you still only get 2 shots at a time? You'll find out in Lesson 4.)
-3. Change the ship's look to `"<^>"` and its color to `ConsoleColor.Cyan`.
+3. Change the ship's look to `"<^>"` and its color to `ConsoleColor.Cyan`. The middle still shows an `A`! Look at the line below it to find out why, and fix that too.
 
 **Check yourself**
 <details><summary>Why is <code>X</code> a <code>double</code> but <code>Left</code> an <code>int</code>?</summary>
@@ -345,7 +433,7 @@ State machines are used everywhere in games: enemies, menus, even the whole game
 Animation trick ([Enemy.cs:65](Enemy.cs#L65)): `%` is **remainder**. `(int)(time * 3) % 2` counts 0, 1, 0, 1… three times per second, which flips between the two pictures.
 
 **Try it**
-1. Make Commanders worth `500` points.
+1. Make Commanders worth `500` points. The title screen still says 150. Can you find where that's written? (Try **Ctrl+Shift+F** and search for `COMMANDER`.)
 2. Give Strikers a new look, like `"/W\\"` and `"\\W/"`, and a new color.
 3. Change `* 3` in `Glyph` to `* 10`. What happens?
 
@@ -372,24 +460,27 @@ while (Console.KeyAvailable)            // as long as there are keys waiting...
 {
     switch (Console.ReadKey(intercept: true).Key)
     {
-        case ConsoleKey.LeftArrow:
-        case ConsoleKey.A:              // stacked cases: either key does the same thing
-            tapLeft = true;
-            break;                      // "done, leave the switch"
+        // stacked cases: either key does the same thing. "break" means "done, leave the switch"
+        case ConsoleKey.LeftArrow: case ConsoleKey.A: tapLeft = true; break;
         ...
     }
 }
 ```
 
 Two kinds of keys:
-- **Held** keys (`Left`, `Right`, `Fire`) stay `true` while you hold them, for smooth movement.
+- **Held** keys (`Left`, `Right`, `Up`, `Down`, `Fire`) stay `true` while you hold them, for smooth movement.
 - **Press** keys (`Start`, `Pause`, `Quit`) count once per press and are then cleared, so one press of P pauses only once.
 
 > `[DllImport("user32.dll")]` and `0x25` (a number written in hexadecimal) let C# ask Windows directly whether a key is held. This is advanced, so you only need to know it exists.
 
 **Try it**
-1. Make **W** also fire. Add `case ConsoleKey.W:` right under `case ConsoleKey.Spacebar:`.
-2. Make **R** start the game, just like Enter.
+1. Make **R** start the game, just like Enter. Add `case ConsoleKey.R:` right after `case ConsoleKey.Enter:`.
+2. Make **F** fire, just like Space. Tapping F works now, but holding it isn't smooth.
+3. Make holding F smooth too. *Hint:* look at how `VK_W` is used. The number for F is `0x46`.
+
+<details><summary>Solution for 3</summary>
+Add <code>VK_F = 0x46</code> to the list of <code>VK_</code> numbers, and change the Fire line to <code>Fire = tapFire || IsDown(VK_SPACE) || IsDown(VK_F);</code>
+</details>
 
 **Check yourself**
 <details><summary>Why read keys in a <code>while</code> loop instead of reading just one?</summary>
@@ -503,7 +594,12 @@ foreach (var e in Enemies)
 **Try it**
 1. Change `Rows = 4` to `Rows = 5`. Where do the extra enemies come from? (Look at the `else`.)
 2. Make the top row full of Commanders: remove the `if (col < 2 || col > 5) continue;` line.
-3. Change `SwayAmount` to `6`. (Don't go above 6, or the formation goes off-screen. Can you work out why from the numbers in `SlotX`?)
+3. Change `SwayAmount` to `20`. How big can it get before aliens would leave the screen? Work it out from the numbers in `SlotX`.
+
+   <details><summary>Answer</summary>
+   The grid is 7 × 6 + 3 = 45 columns wide and the screen has 100, so there are (100 − 45) / 2 = 27.5 free columns on each side. Up to 27 fits. Above that, the constructor switches to narrow spacing by itself.
+   </details>
+
 4. Rewrite `Enemies.Count(...)` as the `foreach` loop shown above, run it, and confirm it still works.
 
 **Check yourself**
@@ -532,7 +628,7 @@ while the game is running:
 
 It runs about **30 times per second** (`Dt = 1.0 / 30.0`).
 
-`Stopwatch` measures real time. The `accumulated` variable makes sure the game logic always runs in **equal steps of `Dt`**, even if the computer is briefly slow. That's called a **fixed timestep**.
+`Stopwatch` measures real time. The `accumulated` variable in [Game.Advance](Game.cs#L59-L68) makes sure the game logic always runs in **equal steps of `Dt`**, even if the computer is briefly slow. That's called a **fixed timestep**.
 
 ### Why everything is multiplied by `dt`
 
@@ -613,7 +709,7 @@ $"{points,3} PTS"         // → " 80 PTS"       (,3 = at least 3 characters wid
 
 Other useful string tools in the code:
 - `name.PadRight(12)` adds spaces on the right until the text is 12 characters long, so columns line up.
-- `string.Concat(Enumerable.Repeat(" A", lives))` repeats `" A"` once per life, giving the ship icons.
+- `string.Concat(Enumerable.Repeat("A ", lives))` repeats `"A "` once per life, giving the ship icons.
 
 **Try it**
 1. Show the score with 8 digits instead of 6.
@@ -624,12 +720,14 @@ Other useful string tools in the code:
 
 ## Lesson 12 – Capstone projects
 
-You now know enough C# to add real features. Try these **without looking at the solution first**. Use the hints, F12 and the earlier lessons. Commit each one that works on your `practice` branch:
+You now know enough C# to add real features. Try these **without looking at the solution first**. Use the hints, F12 and the earlier lessons. Do them on your `practice` branch and commit each one that works:
 
 ```
 git add .
 git commit -m "Add triple shot"
 ```
+
+Proud of one? Part 3 of [GIT-GUIDE.md](GIT-GUIDE.md) shows how to put it in the real game, on the web and on your phone.
 
 ### ⭐ Project A: Triple shot (easy)
 Fire three bullets side by side instead of one.
@@ -675,6 +773,8 @@ if (gameOverTimer <= 0)
 }
 ```
 Add `highscore.txt` to `.gitignore` so your score doesn't get uploaded.
+
+This works in the terminal. The browser version still forgets the score when you reload the page, because a web page can't keep files that way.
 </details>
 
 ### ⭐⭐ Project C: Tough Commanders (medium)
@@ -718,6 +818,148 @@ Invent a fourth enemy, for example a fast "Scout" worth 300 points.
 
 No solution for this one. It's yours!
 
+### ⭐ Project E: A fence for the ship (easy)
+Right now the ship can fly all the way up to the top row of aliens. Make a rule: it may only use the bottom half of the screen.
+
+*Hint:* the ship gets its highest and lowest row when it's created, in the `Game` constructor.
+
+<details><summary>Solution</summary>
+
+```csharp
+player = new Player(width, height / 2, bottomRow: height - 2);
+```
+Play both ways. Which one is more fun? That's called game design, and you're the boss.
+</details>
+
+### ⭐⭐⭐ Project F: Power-ups (harder)
+Sometimes a destroyed alien drops a green `+`. Catch it and you get a 5-second shield.
+
+*Checklist:*
+1. Make a new file `PowerUp.cs` with a class `PowerUp`. `Bullet.cs` is a good example: it also has a column, a row and an `Update`.
+2. Give `Game` a `List<PowerUp>`, next to `bullets`.
+3. In `DestroyEnemy`, drop one about 1 in 10 times. `Random.Shared.Next(10)` gives a number from 0 to 9.
+4. In `UpdatePlaying`, move them, check if the ship catches one, and remove the ones that are gone.
+5. Draw them in `DrawPlayfield`, and clear the list when a new wave starts.
+
+Try at least steps 1 and 2 before you look.
+
+<details><summary>Solution</summary>
+
+The new file `PowerUp.cs`:
+```csharp
+namespace StarSwarm;
+
+/// <summary>A falling prize. Catch it to get a shield.</summary>
+public class PowerUp
+{
+    const double FallSpeed = 8;   // rows per second
+
+    public readonly int X;
+    public double Y;
+    public bool Alive = true;
+
+    public PowerUp(int x, double y)
+    {
+        X = x;
+        Y = y;
+    }
+
+    public int Row => (int)Math.Round(Y);
+
+    public void Update(double dt) => Y += FallSpeed * dt;
+
+    public void Draw(Renderer r) => r.Put(X, Row, '+', ConsoleColor.Green);
+}
+```
+In `Game.cs`, next to the other lists:
+```csharp
+readonly List<PowerUp> powerUps = new();
+```
+At the end of `DestroyEnemy`:
+```csharp
+if (Random.Shared.Next(10) == 0)
+    powerUps.Add(new PowerUp(enemy.Left + 1, enemy.ScreenRow));
+```
+In `UpdatePlaying`, right after `CheckCollisions();`:
+```csharp
+foreach (var powerUp in powerUps)
+{
+    powerUp.Update(dt);
+    if (powerUp.Y >= height) powerUp.Alive = false;
+
+    bool sameColumn = powerUp.X >= player.Left && powerUp.X < player.Left + Player.Width;
+    bool closeEnough = Math.Abs(powerUp.Row - player.Row) <= 1;
+    if (player.Alive && sameColumn && closeEnough)
+    {
+        powerUp.Alive = false;
+        player.Invulnerable = 5;
+    }
+}
+powerUps.RemoveAll(p => !p.Alive);
+```
+In `DrawPlayfield`, right before `player.Draw(renderer);`:
+```csharp
+foreach (var powerUp in powerUps) powerUp.Draw(renderer);
+```
+In `NextWave`, right after `bullets.Clear();`:
+```csharp
+powerUps.Clear();
+```
+To test it faster, change `Next(10)` to `Next(2)` for a while.
+</details>
+
+---
+
+## Lesson 13 – One game, two versions
+
+📄 [web/Game.Web.cs](web/Game.Web.cs) and 📄 [web/Input.Web.cs](web/Input.Web.cs)
+
+Your game runs in a terminal **and** in a browser, but the rules are written only once. How?
+
+**`partial`** lets you split one class over several files. C# glues them together when it builds:
+
+| Class | Shared part | Terminal part | Browser part |
+|---|---|---|---|
+| `Game` | [Game.cs](Game.cs) | [Game.Console.cs](Game.Console.cs) | [web/Game.Web.cs](web/Game.Web.cs) |
+| `Input` | [Input.cs](Input.cs) | [Input.Console.cs](Input.Console.cs) | [web/Input.Web.cs](web/Input.Web.cs) |
+| `Renderer` | [Renderer.cs](Renderer.cs) | [Renderer.Console.cs](Renderer.Console.cs) | [web/Renderer.Web.cs](web/Renderer.Web.cs) |
+
+The terminal game uses the shared and terminal parts. The web game uses the shared and browser parts. This line in `web/StarSwarm.Web.csproj` borrows the shared files from the main folder:
+
+```xml
+<Compile Include="../*.cs" Exclude="../*.Console.cs;../Program.cs" LinkBase="Shared" />
+```
+
+**The same loop, turned around.** In Lesson 9, `Run` had its own `while` loop. A browser doesn't allow that, because the page would freeze. Instead, the browser calls `NextFrame` about 60 times per second. Both end up in the same `Advance` method.
+
+**Nullable types.** In `Input.cs` you'll find:
+
+```csharp
+public static double? TargetX, TargetY;
+```
+
+The `?` means "a number, **or nothing**". Nothing is written as `null`. Here it means "no finger on the screen". `Player.Update` checks for it like this:
+
+```csharp
+if (Input.TargetX is double column)   // only if there is a number; call it "column"
+```
+
+**Try it** (run it with `dotnet run --project web`, then open http://localhost:5029)
+1. Change `Speed` in `Player.cs`. Run the terminal version and the web version. Why did both change?
+2. Change `Tagline` in `web/Game.Web.cs`. Why does only the web version change?
+3. Follow one key press with **F12**: start at `KeyDown` in `web/Input.Web.cs` and see how it ends up moving the ship in `Player.Update`.
+
+**Check yourself**
+<details><summary>You want to add a new kind of alien. Do you have to write it twice?</summary>
+No. Aliens are in the shared files, so both versions get it.
+</details>
+<details><summary>Why does <code>Input</code> need a different file for each version?</summary>
+The terminal asks Windows which keys are down. The browser tells the game when a key or a finger goes down or up. The shared part only says <i>what</i> is pressed, not <i>how</i> we found out.
+</details>
+<details><summary>What's the difference between <code>0</code> and <code>null</code> for <code>TargetX</code>?</summary>
+<code>0</code> is a real place: the left edge of the screen. <code>null</code> means there is no finger at all.
+</details>
+
 ---
 
 ## C# words cheat sheet
@@ -745,3 +987,5 @@ No solution for this one. It's yours!
 | game loop | Input → update → draw, forever | Lesson 9 |
 | `dt` | Time since the last update; makes speed per second | Lesson 9 |
 | `try` / `catch` / `finally` | Handle errors / always run cleanup | Lessons 1, 7 |
+| `partial` | One class, split over several files | Lesson 13 |
+| `double?` | A number that can also be `null` (nothing) | Lesson 13 |
