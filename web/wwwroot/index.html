@@ -6,8 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Star Swarm</title>
     <meta name="description" content="An original retro space shooter you can play in your browser." />
-    <link rel="icon" type="image/png" href="icon-192.png" />
+    <meta name="theme-color" content="#0C0C0C" />
     <base href="/" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/ship-192.png" />
+    <link rel="apple-touch-icon" href="icons/ship-180.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
     <link rel="preload" id="webassembly" />
     <link rel="stylesheet" href="css/app.css" />
     <script type="importmap"></script>
@@ -23,6 +26,8 @@
     </div>
     <script src="js/starswarm.js"></script>
     <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+    <!-- Saves the game on the device, so it also opens without internet. Browsers only allow this on https and localhost. -->
+    <script>navigator.serviceWorker?.register("service-worker.js", { updateViaCache: "none" });</script>
 </body>
 
 </html>

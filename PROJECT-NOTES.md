@@ -3,8 +3,8 @@
 *Last updated: December 19, 2026*
 
 ## Checkpoint (Claude reads this first)
-- **Now:** on `web`. The web version is online at https://star-swarm-dun.vercel.app. Published: border around the top text, touch buttons, a grid that fits any screen. The new logo is done, maybe not committed yet (check `git status`). The user is trying it on their phone and looking for more issues.
-- **Next step:** the installable web page (plays offline on a phone). **Wait for the user to say "installable web page start"**, then do the approved plan in `~/.claude/plans/i-have-a-question-dazzling-candle-of-8c134a46-55ed-4ee4-81e6-1d2ca0944859.md` in auto mode.
+- **Now:** on `web`. The game is online at https://star-swarm-dun.vercel.app. The installable web page is built and tested here: it plays without internet and can be added to a phone's home screen. Maybe not committed or pushed yet (check `git status`).
+- **Next step:** after the user pushes, check the live site, then the user installs it on their Android phone (Chrome menu > Add to Home screen > Install) and tries airplane mode. After that: the real APK in C#, with its own plan.
 - **Git:** the user is learning git and runs commit, merge and push themselves. Give them the commands. Vercel puts `main` online after each push.
 - **Play it:** terminal: `dotnet run`. Web: `dotnet run --project web`, then open http://localhost:5029
 - **How the code is split:**
@@ -15,8 +15,9 @@
   - Top text stays 2 columns from the sides (1 on phones) and 1 row from the top. Stars still show there. The wave number stays in the right corner, ships to its left (at most 5 on phones).
   - Touch: drag to move, fires while touching, tap to start, `[ PAUSE ]` and `[ QUIT ]` buttons at the top (`Game.Touch.cs`). Switching tabs or apps pauses the game.
   - On the web, quitting shows the goodbye screen and then the title. The high score resets on reload.
-- **Versions, all in this one repo:** 1. installable web page, 2. real APK in C# (`android/`), 3. Godot APK (`godot/`). 2 and 3 each get their own plan later. `.apk` files go on GitHub Releases, not in commits. Ask before `dotnet workload install android`.
-- **Logo:** `logo/star-swarm.png` is the original (the user made it with an AI). The browser tab icon `web/wwwroot/icon-192.png` is a closer crop of it.
+- **Versions, all in this one repo:** 1. installable web page (built), 2. real APK in C# (`android/`), 3. Godot APK (`godot/`). 2 and 3 each get their own plan later. `.apk` files go on GitHub Releases, not in commits. Ask before `dotnet workload install android`.
+- **Logo:** `logo/star-swarm.png` is the original (the user made it with an AI). The icons in `web/wwwroot/icons/` are made from it. If an icon changes, give it a new file name, or browsers keep showing the old one.
+- **Offline play:** `web/wwwroot/service-worker.published.js` saves the game on the device (`service-worker.js` does nothing, for developing). App name and icons: `manifest.webmanifest`. Keep the `\` in the `ServiceWorker` line of `StarSwarm.Web.csproj`; with `/` the offline part silently stops working. Players get a new version after fully closing and reopening the game.
 - **Vercel:** `vercel.json` runs `web/vercel-build.sh`, which downloads .NET and makes the site in `dist/wwwroot`.
 - **Backup:** `git stash` "paused web version work" is no longer needed. Delete it only if the user agrees.
 

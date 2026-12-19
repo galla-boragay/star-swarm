@@ -1,0 +1,16 @@
+{
+  "name": "Star Swarm",
+  "short_name": "Star Swarm",
+  "description": "An original retro space shooter that also works without internet.",
+  "id": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0C0C0C",
+  "theme_color": "#0C0C0C",
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "icons/ship-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "icons/ship-512.png", "type": "image/png", "sizes": "512x512" },
+    { "src": "icons/ship-round-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ]
+}
