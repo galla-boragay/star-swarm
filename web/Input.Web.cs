@@ -6,6 +6,8 @@ namespace StarSwarm;
 /// </summary>
 public static partial class Input
 {
+    const double FingerGap = 3;   // rows between the finger and the ship, so the finger doesn't cover it
+
     static readonly HashSet<string> heldKeys = new();
 
     public static void KeyDown(string key)
@@ -26,15 +28,17 @@ public static partial class Input
     }
 
     /// <summary>Steers to the finger and keeps firing until TouchEnd.</summary>
-    public static void TouchMove(double column)
+    public static void TouchMove(double column, double row)
     {
         TargetX = column;
+        TargetY = TouchScreen ? row - FingerGap : row;   // a mouse pointer is small, so it needs no gap
         UpdateHeld();
     }
 
     public static void TouchEnd()
     {
         TargetX = null;
+        TargetY = null;
         UpdateHeld();
     }
 
@@ -49,6 +53,8 @@ public static partial class Input
     {
         Left = heldKeys.Contains("arrowleft") || heldKeys.Contains("a");
         Right = heldKeys.Contains("arrowright") || heldKeys.Contains("d");
+        Up = heldKeys.Contains("arrowup") || heldKeys.Contains("w");
+        Down = heldKeys.Contains("arrowdown") || heldKeys.Contains("s");
         Fire = heldKeys.Contains(" ") || TargetX != null;   // touching the screen fires by itself
     }
 }

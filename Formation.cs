@@ -67,7 +67,7 @@ public class Formation
     }
 
     /// <summary>Sways the grid and decides when the next enemy dives.</summary>
-    public void Update(double dt, int wave, bool allowDives, double playerX)
+    public void Update(double dt, int wave, bool allowDives, double playerX, int playerRow)
     {
         swayTime += dt;
         if (!allowDives) return;
@@ -91,6 +91,6 @@ public class Formation
         double speed = Math.Min(9 + wave, 18);                      // rows per second
         int shots = 1 + Random.Shared.Next(Math.Min(1 + wave / 2, 3)); // 1 shot at first, more later
         double aimX = playerX + Random.Shared.Next(-4, 5);
-        diver.StartDive(aimX, speed, shots);
+        diver.StartDive(aimX, playerRow, speed, shots);
     }
 }

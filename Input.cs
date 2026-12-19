@@ -8,16 +8,16 @@ namespace StarSwarm;
 public static partial class Input
 {
     // True while the key is held down.
-    public static bool Left, Right, Fire;
+    public static bool Left, Right, Up, Down, Fire;
 
     // True after the key was pressed, until the game has handled it (see ClearPresses).
     public static bool Start, Pause, Quit;
 
     /// <summary>
-    /// Touch/mouse steering: the screen column under the player's finger,
+    /// Touch/mouse steering: the column and row the ship should fly to,
     /// or null when nobody is touching the screen.
     /// </summary>
-    public static double? TargetX;
+    public static double? TargetX, TargetY;
 
     /// <summary>True on phones and tablets, so the game shows "tap" instead of "press Enter".</summary>
     public static bool TouchScreen;

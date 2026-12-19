@@ -3,7 +3,7 @@
 A step-by-step course that teaches C# basics by taking apart the Star Swarm game, one file at a time.
 Each lesson is about 30–60 minutes. Do them in order. Each one builds on the one before.
 
-> **Tip:** Open this file in VS Code with **Ctrl+Shift+V** (Markdown preview). You can then click file links like [Player.cs](Player.cs#L36) to jump straight to the code.
+> **Tip:** Open this file in VS Code with **Ctrl+Shift+V** (Markdown preview). You can then click file links like [Player.cs](Player.cs#L42) to jump straight to the code.
 
 ---
 
@@ -64,7 +64,7 @@ Two git commands you'll use a lot:
 
 ## Lesson 1 – Where it all starts
 
-📄 [Program.cs](Program.cs#L6-L38)
+📄 [Program.cs](Program.cs#L6-L37)
 
 Every C# program starts somewhere. In this project it's `Program.cs`, written in the same "top-level" style as your old greeting program: the code just runs from top to bottom.
 
@@ -121,7 +121,7 @@ If the game crashed, the cursor would stay hidden and your terminal colors could
 
 ## Lesson 2 – Variables and types
 
-📄 [Player.cs](Player.cs#L6-L17)
+📄 [Player.cs](Player.cs#L6-L19)
 
 A **variable** is a named box that holds a value. Its **type** says what kind of value fits in the box.
 
@@ -138,24 +138,27 @@ Three ways a value can be protected:
 | Keyword | Meaning | Example |
 |---|---|---|
 | *(nothing)* | Can change any time | `public double X;` |
-| `readonly` | Set once when the object is created, then fixed | `public readonly int Y;` |
+| `readonly` | Set once when the object is created, then fixed | `readonly int fieldWidth;` |
 | `const` | Fixed forever, known before the program runs | `const double Speed = 30;` |
 
-Now look at [Player.Update](Player.cs#L36-L47):
+Now look at [Player.Update](Player.cs#L42-L64):
 
 ```csharp
 if (Input.Left) X -= Speed * dt;
 if (Input.Right) X += Speed * dt;
+if (Input.Up) Y -= Speed * RowsPerColumn * dt;
+if (Input.Down) Y += Speed * RowsPerColumn * dt;
 X = Math.Clamp(X, 0, fieldWidth - Width);
 ```
 
 - `X -= 5` is short for `X = X - 5`.
+- Row 0 is at the **top** of the screen, so moving up makes `Y` smaller.
 - `dt` is the time since the last update, about 1/30 of a second. `Speed * dt` means "30 columns per **second**". There's more about this in Lesson 9.
 - `Math.Clamp(value, min, max)` keeps a number inside a range, so the ship can't leave the screen.
 
-In [Player.cs:26](Player.cs#L26), `(int)Math.Round(X)` rounds the decimal and **casts** it to an `int`. The screen has whole columns, so drawing needs an `int`.
+In [Player.cs:29](Player.cs#L29), `(int)Math.Round(X)` rounds the decimal and **casts** it to an `int`. The screen has whole columns, so drawing needs an `int`.
 
-In [Player.cs:62](Player.cs#L62), `"/A\\"` uses `\\`. A backslash is special inside strings, so you type it twice to get one.
+In [Player.cs:80](Player.cs#L80), `"/A\\"` uses `\\`. A backslash is special inside strings, so you type it twice to get one.
 
 **Try it**
 1. Change `Speed` to `60`. Then try `5`.
@@ -209,16 +212,16 @@ public class Bullet
 - `public` means other classes can use it. `private` (or no keyword) means only this class can.
 - `=>` is a short way to write a property or method that's just one line.
 
-Here is where bullets get **created**, in [Game.cs:141-143](Game.cs#L141-L143):
+Here is where bullets get **created**, in [Game.cs:148-150](Game.cs#L148-L150):
 
 ```csharp
-bullets.Add(new Bullet(player.Left + 1, player.Y - 1, PlayerBulletSpeed, fromPlayer: true));
+bullets.Add(new Bullet(player.Left + 1, player.Row - 1, PlayerBulletSpeed, fromPlayer: true));
 ```
 
 The values in the brackets go into the constructor's parameters in order. `fromPlayer: true` is a **named argument**. The name is only there to make the code easier to read.
 
 **Try it**
-1. In [Game.cs](Game.cs#L17), change `PlayerBulletSpeed` from `-35` to `-70`. Why is it negative?
+1. In [Game.cs](Game.cs#L16), change `PlayerBulletSpeed` from `-35` to `-70`. Why is it negative?
 2. Change `MaxPlayerBullets` from `2` to `6`.
 3. Find the other place a `new Bullet(...)` is created. Hint: select the word `Bullet` and press **Shift+F12**. Who fires that one?
 
@@ -237,7 +240,7 @@ Changing the value after the constructor finishes. A bullet's column <code>X</co
 
 ## Lesson 4 – Methods and decisions
 
-📄 [Player.TryFire](Player.cs#L49-L54) and 📄 [Bullet.Hits](Bullet.cs#L34-L40)
+📄 [Player.TryFire](Player.cs#L67-L72) and 📄 [Bullet.Hits](Bullet.cs#L34-L40)
 
 A **method** is a named piece of code you can call. It can take **parameters** (inputs) and **return** a value (output).
 
@@ -277,7 +280,7 @@ A bullet can jump more than one row per update. So instead of checking only wher
    ```csharp
    public int Center => Left + 1;
    ```
-   Then in [Game.cs:143](Game.cs#L143), replace `player.Left + 1` with `player.Center`. Run it. The game should behave exactly the same.
+   Then in [Game.cs:150](Game.cs#L150), replace `player.Left + 1` with `player.Center`. Run it. The game should behave exactly the same.
 2. Answer the question from Lesson 2: why only 2 shots, even with a tiny cooldown?
 
 **Check yourself**
@@ -300,7 +303,7 @@ An **enum** is a type with a fixed list of named choices, so you can't make a ty
 public enum EnemyType { Drone, Striker, Commander }
 ```
 
-A **switch expression** picks a value based on which choice it is ([Enemy.cs:42-47](Enemy.cs#L42-L47)):
+A **switch expression** picks a value based on which choice it is ([Enemy.cs:45-50](Enemy.cs#L45-L50)):
 
 ```csharp
 int BasePoints => Type switch
@@ -311,7 +314,7 @@ int BasePoints => Type switch
 };
 ```
 
-The **ternary operator** `condition ? a : b` is a one-line if/else ([Enemy.cs:50](Enemy.cs#L50)):
+The **ternary operator** `condition ? a : b` is a one-line if/else ([Enemy.cs:53](Enemy.cs#L53)):
 
 ```csharp
 public int Points => State == EnemyState.InFormation ? BasePoints : BasePoints * 2;
@@ -321,7 +324,7 @@ In words: "If it's in formation, it's worth BasePoints. Otherwise it's worth dou
 
 ### The big idea: a state machine
 
-Each enemy is always in exactly **one** state, and [Enemy.Update](Enemy.cs#L87-L131) does something different for each one using a `switch` statement:
+Each enemy is always in exactly **one** state, and [Enemy.Update](Enemy.cs#L94-L140) does something different for each one using a `switch` statement:
 
 ```
           spawn
@@ -339,7 +342,7 @@ Each enemy is always in exactly **one** state, and [Enemy.Update](Enemy.cs#L87-L
 
 State machines are used everywhere in games: enemies, menus, even the whole game (see `GameState` in Lesson 10).
 
-Animation trick ([Enemy.cs:62](Enemy.cs#L62)): `%` is **remainder**. `(int)(time * 3) % 2` counts 0, 1, 0, 1… three times per second, which flips between the two pictures.
+Animation trick ([Enemy.cs:65](Enemy.cs#L65)): `%` is **remainder**. `(int)(time * 3) % 2` counts 0, 1, 0, 1… three times per second, which flips between the two pictures.
 
 **Try it**
 1. Make Commanders worth `500` points.
@@ -358,7 +361,7 @@ Returning (flying in) → InFormation → Diving → (falls off the bottom) Retu
 
 ## Lesson 6 – Static and the keyboard
 
-📄 [Input.cs](Input.cs#L30-L64)
+📄 [Input.Console.cs](Input.Console.cs#L25-L66)
 
 Usually you make objects with `new`. A **`static`** class is different: there's only **one** copy, shared by everyone, and you use it through the class name, as in `Input.Left` and `Input.Update()`. That makes sense here because there's only one keyboard.
 
@@ -425,22 +428,22 @@ The two main loops:
 
 ### 2D arrays: the screen
 
-[Renderer.cs](Renderer.cs#L16-L17) stores the whole screen as a **grid**:
+[Renderer.cs](Renderer.cs#L13-L14) stores the whole screen as a **grid**:
 
 ```csharp
 readonly char[,] chars;            // chars[x, y] = the character at column x, row y
 ```
 
-[Renderer.Clear](Renderer.cs#L32-L40) uses **nested loops** (a loop inside a loop) to visit every cell: for every row, go through every column.
+[Renderer.Clear](Renderer.cs#L25-L33) uses **nested loops** (a loop inside a loop) to visit every cell: for every row, go through every column.
 
-**Double buffering:** each frame, the game first draws everything into this grid (in memory, which is invisible and fast), then [Present](Renderer.cs#L91-L135) copies it to the terminal in one go. That's why the game doesn't flicker.
+**Double buffering:** each frame, the game first draws everything into this grid (in memory, which is invisible and fast), then [Present](Renderer.Console.cs#L47-L92) copies it to the terminal in one go. That's why the game doesn't flicker.
 
-[Renderer.Put](Renderer.cs#L43-L48) checks bounds first. Writing outside an array **crashes** the program (`IndexOutOfRangeException`).
+[Renderer.Put](Renderer.cs#L36-L41) checks bounds first. Writing outside an array **crashes** the program (`IndexOutOfRangeException`).
 
 `try { } catch { }` handles errors. If the window is resized mid-draw, the error is **caught** and the game carries on instead of crashing.
 
 **Try it**
-1. In [Game.cs](Game.cs#L40), pass a third value: `new Starfield(width, height, 120)`.
+1. In [Game.cs](Game.cs#L46), pass a third value: `new Starfield(width, height, 120)`.
 2. Change the star character `'.'` to `'+'`.
 3. For fun, in `Renderer.Clear`, change `' '` to `':'`. Now you can see the buffer. Change it back!
 4. Temporarily delete the bounds check line in `Put` and run the game. What happens when stars or enemies go off-screen? Then use `git restore Renderer.cs`.
@@ -470,7 +473,7 @@ Enemies.Count                        // how many are in it
 
 Arrays are good when the size never changes (the 35 stars). Lists are good when things come and go (enemies, bullets).
 
-Read [Formation.Spawn](Formation.cs#L35-L60). It uses nested `for` loops to build the grid, plus:
+Read [Formation.Spawn](Formation.cs#L42-L67). It uses nested `for` loops to build the grid, plus:
 - `if / else if / else` to pick the enemy type for each row.
 - `continue`, which means "skip the rest of this loop and go to the next item". It's used to leave the corner slots of the top row empty.
 
@@ -478,7 +481,7 @@ Read [Formation.Spawn](Formation.cs#L35-L60). It uses nested `for` loops to buil
 
 A **lambda** is a tiny function written inline: `e => e.State == EnemyState.InFormation`. Read it as "given an enemy `e`, is it in formation?"
 
-**LINQ** methods take lambdas and answer questions about a whole list ([Formation.cs:76-80](Formation.cs#L76-L80)):
+**LINQ** methods take lambdas and answer questions about a whole list ([Formation.cs:83-87](Formation.cs#L83-L87)):
 
 ```csharp
 int outOfFormation = Enemies.Count(e => e.State != EnemyState.InFormation);   // how many match?
@@ -495,7 +498,7 @@ foreach (var e in Enemies)
 }
 ```
 
-`Math.Sin` makes the side-to-side sway in [SlotX](Formation.cs#L25-L30). A sine wave smoothly goes −1 → 1 → −1 forever.
+`Math.Sin` makes the side-to-side sway in [SlotX](Formation.cs#L32-L37). A sine wave smoothly goes −1 → 1 → −1 forever.
 
 **Try it**
 1. Change `Rows = 4` to `Rows = 5`. Where do the extra enemies come from? (Look at the `else`.)
@@ -515,7 +518,7 @@ When the number of items changes while the program runs, like bullets being fire
 
 ## Lesson 9 – The game loop
 
-📄 [Game.Run](Game.cs#L47-L74)
+📄 [Game.Run](Game.Console.cs#L13-L40)
 
 Every video game ever made has a loop like this at its heart:
 
@@ -553,9 +556,9 @@ So things move at the same speed in seconds no matter how many updates happen pe
 
 📄 [Game.cs](Game.cs)
 
-`Game` is the "boss" class that owns all the other objects. Its fields ([Game.cs:19-33](Game.cs#L19-L33)) hold one `Player`, one `Formation`, a `List<Bullet>`, a score and so on.
+`Game` is the "boss" class that owns all the other objects. Its fields ([Game.cs:20-38](Game.cs#L20-L38)) hold one `Player`, one `Formation`, a `List<Bullet>`, a score and so on.
 
-The whole game is also a state machine. See `GameState` and the `switch` in [Game.Update](Game.cs#L78-L109): Title → Playing ⇄ Paused → GameOver → Playing…
+The whole game is also a state machine. See `GameState` and the `switch` in [Game.Update](Game.cs#L72-L116): Title → Playing ⇄ Paused → GameOver → Playing…
 
 ### Follow the journey of one shot
 
@@ -564,21 +567,21 @@ Use **F12** to jump along as you read each step:
 | Step | What happens | Where |
 |---|---|---|
 | 1 | You hold Space, so `Input.Fire` becomes `true` | `Input.Update` |
-| 2 | `player.TryFire(...)` says yes | [Game.cs:141-143](Game.cs#L141-L143) |
+| 2 | `player.TryFire(...)` says yes | [Game.cs:148-150](Game.cs#L148-L150) |
 | 3 | `new Bullet(...)` is created and added to the `bullets` list | same line |
-| 4 | Every update, `bullet.Update(dt)` moves it up | [Game.cs:169-173](Game.cs#L169-L173) |
-| 5 | `CheckCollisions` asks `bullet.Hits(enemy...)` for each enemy | [Game.cs:198-212](Game.cs#L198-L212) |
+| 4 | Every update, `bullet.Update(dt)` moves it up | [Game.cs:176-180](Game.cs#L176-L180) |
+| 5 | `CheckCollisions` asks `bullet.Hits(enemy...)` for each enemy | [Game.cs:205-219](Game.cs#L205-L219) |
 | 6 | On a hit: `bullet.Alive = false` and `DestroyEnemy(enemy)` | same |
-| 7 | `DestroyEnemy` adds an `Explosion` and calls `AddScore` | [Game.cs:241-246](Game.cs#L241-L246) |
-| 8 | `RemoveAll(b => !b.Alive)` deletes dead bullets from the list | [Game.cs:177](Game.cs#L177) |
-| 9 | `Draw` draws every bullet still alive as `|` | [Game.cs:300-304](Game.cs#L300-L304) |
+| 7 | `DestroyEnemy` adds an `Explosion` and calls `AddScore` | [Game.cs:261-266](Game.cs#L261-L266) |
+| 8 | `RemoveAll(b => !b.Alive)` deletes dead bullets from the list | [Game.cs:184](Game.cs#L184) |
+| 9 | `Draw` draws every bullet still alive as `|` | [Game.cs:318-322](Game.cs#L318-L322) |
 
 ### An important rule
 
 Never remove items from a list **while a `foreach` is looping over it**. C# throws an error. That's why the game marks things `Alive = false` during the loop, then removes them all afterwards with `RemoveAll`.
 
 **Try it**
-1. **Debug display.** Add this line at the end of [DrawHud](Game.cs#L316-L325):
+1. **Debug display.** Add this line at the end of [DrawHud](Game.cs#L337-L353):
    ```csharp
    renderer.Text(0, height - 1, $"bullets:{bullets.Count} enemies:{formation.Enemies.Count}", ConsoleColor.DarkGray);
    ```
@@ -598,7 +601,7 @@ The code is in the middle of a <code>foreach</code> over the list, and changing 
 
 ## Lesson 11 – Text and formatting
 
-📄 [Game.DrawHud](Game.cs#L316-L325) and [Game.DrawTitle](Game.cs#L327-L347)
+📄 [Game.DrawHud](Game.cs#L337-L353) and [Game.DrawTitle](Game.cs#L355-L387)
 
 **String interpolation:** put `$` before a string and use `{ }` to drop values inside:
 
@@ -639,9 +642,9 @@ In `Game.UpdatePlaying`:
 ```csharp
 if (player.TryFire(playerShots, MaxPlayerBullets))
 {
-    bullets.Add(new Bullet(player.Left,     player.Y - 1, PlayerBulletSpeed, fromPlayer: true));
-    bullets.Add(new Bullet(player.Left + 1, player.Y - 1, PlayerBulletSpeed, fromPlayer: true));
-    bullets.Add(new Bullet(player.Left + 2, player.Y - 1, PlayerBulletSpeed, fromPlayer: true));
+    bullets.Add(new Bullet(player.Left,     player.Row - 1, PlayerBulletSpeed, fromPlayer: true));
+    bullets.Add(new Bullet(player.Left + 1, player.Row - 1, PlayerBulletSpeed, fromPlayer: true));
+    bullets.Add(new Bullet(player.Left + 2, player.Row - 1, PlayerBulletSpeed, fromPlayer: true));
 }
 ```
 Also raise `MaxPlayerBullets` to `6`. Otherwise one volley of 3 bullets already passes the limit of 2, and you can't fire again until most of them are gone.

@@ -14,15 +14,17 @@ public class Enemy
 {
     public const int Width = 3;
     const double ReturnSpeed = 18;      // columns per second when flying back to its slot
+    const double MinDiveRows = 6;       // a dive takes at least this many rows to reach its target
 
     public readonly EnemyType Type;
     public readonly int Row, Col;       // its slot in the formation
     public double X, Y;
+    public int PrevRow;                 // the row it was on one step ago
     public EnemyState State = EnemyState.Returning;
     public bool Alive = true;
 
     // Dive settings, chosen when a dive starts.
-    double diveStartX, diveStartY, diveTargetX;
+    double diveStartX, diveStartY, diveTargetX, diveTargetY;
     double diveSpeed, wobbleSize, wobbleSpeed, diveTime;
     int shotsLeft;
     double shotTimer;
@@ -34,6 +36,7 @@ public class Enemy
         Col = col;
         X = startX;
         Y = startY;
+        PrevRow = ScreenRow;
     }
 
     public int Left => (int)Math.Round(X);
@@ -68,13 +71,17 @@ public class Enemy
         };
     }
 
-    public void StartDive(double targetX, double speed, int shots)
+    public void StartDive(double targetX, int targetRow, double speed, int shots)
     {
         var rng = Random.Shared;
         State = EnemyState.Diving;
         diveStartX = X;
         diveStartY = Y;
         diveTargetX = targetX;
+        // The ship can be right next to this enemy, or even above it. Then the dive still takes
+        // a few rows to get to the target column, so the enemy never jumps sideways.
+        double rowsNeeded = Math.Max(MinDiveRows, Math.Abs(targetX - X) / 4);
+        diveTargetY = Math.Max(targetRow, Y + rowsNeeded);
         diveSpeed = speed;
         wobbleSize = (3 + rng.NextDouble() * 5) * (rng.Next(2) == 0 ? -1 : 1);
         wobbleSpeed = 2 + rng.NextDouble() * 2;
@@ -84,8 +91,9 @@ public class Enemy
     }
 
     /// <summary>Moves the enemy. Returns true if it wants to fire a shot this frame.</summary>
-    public bool Update(double dt, double slotX, double slotY, int fieldWidth, int fieldHeight, int playerY)
+    public bool Update(double dt, double slotX, double slotY, int fieldWidth, int fieldHeight, int playerRow)
     {
+        PrevRow = ScreenRow;
         switch (State)
         {
             case EnemyState.InFormation:
@@ -99,7 +107,7 @@ public class Enemy
 
                 // Drift from the start column toward the target column as it falls,
                 // plus a side-to-side wobble so the path curves.
-                double progress = Math.Clamp((Y - diveStartY) / (playerY - diveStartY), 0, 1);
+                double progress = Math.Clamp((Y - diveStartY) / (diveTargetY - diveStartY), 0, 1);
                 X = diveStartX + (diveTargetX - diveStartX) * progress
                     + wobbleSize * Math.Sin(diveTime * wobbleSpeed);
                 X = Math.Clamp(X, 0, fieldWidth - Width);
@@ -108,12 +116,13 @@ public class Enemy
                 if (Y > fieldHeight)
                 {
                     Y = -1;
+                    PrevRow = ScreenRow;   // it jumped, so it didn't fly past anything on the way
                     State = EnemyState.Returning;
                     return false;
                 }
 
                 shotTimer -= dt;
-                if (shotsLeft > 0 && shotTimer <= 0 && Y < playerY - 4)
+                if (shotsLeft > 0 && shotTimer <= 0 && Y < playerRow - 4)
                 {
                     shotsLeft--;
                     shotTimer = 0.35 + Random.Shared.NextDouble() * 0.5;

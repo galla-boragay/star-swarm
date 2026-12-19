@@ -35,7 +35,7 @@
             (columns, rows) = size;
             game = new Game(columns, rows, GoodbyeMessage) { HighScore = game?.HighScore ?? 0 };
         }
-        return new Frame(game.NextFrame(elapsed), columns, rows);
+        return new Frame(game.NextFrame(elapsed), columns, rows, game.AskToClose);
     }
 
     /// <summary>Picks the grid for this screen: the biggest letters that still leave room for everything.</summary>
@@ -53,7 +53,7 @@
     [JSInvokable] public void KeyDown(string key) => Input.KeyDown(key);
     [JSInvokable] public void KeyUp(string key) => Input.KeyUp(key);
     [JSInvokable] public bool Tap(double column, double row) => game?.Tap(column, row) ?? false;
-    [JSInvokable] public void TouchMove(double column) => Input.TouchMove(column);
+    [JSInvokable] public void TouchMove(double column, double row) => Input.TouchMove(column, row);
     [JSInvokable] public void TouchEnd() => Input.TouchEnd();
 
     [JSInvokable]
@@ -65,5 +65,5 @@
 
     public void Dispose() => self?.Dispose();
 
-    public record Frame(string Text, int Columns, int Rows);
+    public record Frame(string Text, int Columns, int Rows, bool Close);
 }

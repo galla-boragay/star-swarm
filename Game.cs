@@ -20,6 +20,7 @@ public partial class Game
     readonly int width, height;
     readonly string goodbyeMessage;
     double goodbyeTimer;
+    bool quitFromTitle;                      // the web version only closes when you quit on the title screen
     readonly Renderer renderer;
     readonly Starfield starfield;
     readonly Player player;
@@ -43,8 +44,10 @@ public partial class Game
         this.goodbyeMessage = goodbyeMessage;
         renderer = new Renderer(width, height);
         starfield = new Starfield(width, height);
-        player = new Player(width, height - 2);
-        formation = new Formation(width, topRow: Input.TouchScreen ? 5 : 3);   // leaves room for the touch buttons
+
+        int topRow = Input.TouchScreen ? 5 : 3;   // the highest row of enemies; leaves room for the touch buttons
+        formation = new Formation(width, topRow);
+        player = new Player(width, topRow, bottomRow: height - 2);
     }
 
     // ------------------------------------------------------------------ main loop
@@ -82,6 +85,7 @@ public partial class Game
         // Q (or Ctrl+C) doesn't stop right away; it switches to the goodbye screen first.
         if (Input.Quit)
         {
+            quitFromTitle = state == GameState.Title;
             state = GameState.Goodbye;
             goodbyeTimer = GoodbyeSeconds;
             return;
@@ -143,7 +147,7 @@ public partial class Game
             player.Update(dt);
             int playerShots = bullets.Count(b => b.FromPlayer);
             if (player.TryFire(playerShots, MaxPlayerBullets))
-                bullets.Add(new Bullet(player.Left + 1, player.Y - 1, PlayerBulletSpeed, fromPlayer: true));
+                bullets.Add(new Bullet(player.Left + 1, player.Row - 1, PlayerBulletSpeed, fromPlayer: true));
         }
         else if (lives > 0)
         {
@@ -157,13 +161,13 @@ public partial class Game
 
         // --- Enemies
         bool allowDives = bannerTimer <= 0 && player.Alive;
-        formation.Update(dt, wave, allowDives, player.X);
+        formation.Update(dt, wave, allowDives, player.X, player.Row);
 
         double enemyBulletSpeed = Math.Min(16 + wave, 26);
         foreach (var enemy in formation.Enemies)
         {
             bool fires = enemy.Update(dt, formation.SlotX(enemy.Col), formation.SlotY(enemy.Row),
-                                      width, height, player.Y);
+                                      width, height, player.Row);
             if (fires)
                 bullets.Add(new Bullet(enemy.Left + 1, enemy.ScreenRow + 1, enemyBulletSpeed, fromPlayer: false));
         }
@@ -219,7 +223,7 @@ public partial class Game
         // Enemy shots vs player
         foreach (var bullet in bullets.Where(b => !b.FromPlayer && b.Alive))
         {
-            if (bullet.Hits(player.Left, Player.Width, player.Y))
+            if (bullet.Hits(player.Left, Player.Width, player.Row))
             {
                 bullet.Alive = false;
                 KillPlayer();
@@ -227,18 +231,31 @@ public partial class Game
             }
         }
 
-        // Diving enemies crashing into the player
-        foreach (var enemy in formation.Enemies.Where(e => e.Alive && e.State == EnemyState.Diving))
+        // Enemies crashing into the player. Not during "GET READY": then a new wave is still flying in.
+        if (bannerTimer > 0) return;
+        foreach (var enemy in formation.Enemies.Where(e => e.Alive))
         {
-            bool sameRow = enemy.ScreenRow == player.Y;
-            bool overlaps = enemy.Left < player.Left + Player.Width && player.Left < enemy.Left + Enemy.Width;
-            if (sameRow && overlaps)
+            if (Touches(enemy))
             {
                 DestroyEnemy(enemy);
                 KillPlayer();
                 return;
             }
         }
+    }
+
+    /// <summary>Is this enemy touching the player's ship?</summary>
+    bool Touches(Enemy enemy)
+    {
+        bool overlaps = enemy.Left < player.Left + Player.Width && player.Left < enemy.Left + Enemy.Width;
+
+        // When they fly toward each other they can swap rows in one step and never be on the same row.
+        // So we also check if the enemy was above the ship and is now below it (or the other way around).
+        int rowsBefore = enemy.PrevRow - player.PrevRow;
+        int rowsNow = enemy.ScreenRow - player.Row;
+        bool swapped = (rowsBefore < 0 && rowsNow > 0) || (rowsBefore > 0 && rowsNow < 0);
+
+        return overlaps && (rowsNow == 0 || swapped);
     }
 
     void DestroyEnemy(Enemy enemy)
@@ -252,7 +269,7 @@ public partial class Game
     {
         player.Alive = false;
         lives--;
-        explosions.Add(new Explosion(player.Left, player.Y, big: true));
+        explosions.Add(new Explosion(player.Left, player.Row, big: true));
         respawnTimer = 1.5;
         if (lives <= 0) gameOverTimer = 2.0;
     }
@@ -358,7 +375,7 @@ public partial class Game
         }
         else
         {
-            renderer.TextCentered(y + 12, "LEFT/RIGHT or A/D ... move ", ConsoleColor.Gray);
+            renderer.TextCentered(y + 12, "ARROWS or WASD ...... move ", ConsoleColor.Gray);
             renderer.TextCentered(y + 13, "SPACE ............... fire ", ConsoleColor.Gray);
             renderer.TextCentered(y + 14, "P ................... pause", ConsoleColor.Gray);
             renderer.TextCentered(y + 15, "Q ................... quit ", ConsoleColor.Gray);

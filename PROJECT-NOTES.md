@@ -3,8 +3,8 @@
 *Last updated: December 19, 2026*
 
 ## Checkpoint (Claude reads this first)
-- **Now:** on `web`. The game is online at https://star-swarm-dun.vercel.app. The installable web page is built and tested here: it plays without internet and can be added to a phone's home screen. Maybe not committed or pushed yet (check `git status`).
-- **Next step:** after the user pushes, check the live site, then the user installs it on their Android phone (Chrome menu > Add to Home screen > Install) and tries airplane mode. After that: the real APK in C#, with its own plan.
+- **Now:** on `web`. The game is online at https://star-swarm-dun.vercel.app and installed on the user's Android phone. New and tested here: the ship also moves up and down, and quitting on the main menu closes the web version. Maybe not committed or pushed yet (check `git status`).
+- **Next step:** after the user pushes, check the live site, and ask if `[ QUIT ]` on the main menu closes the app on their phone (it couldn't be tested here). After that: the real APK in C#, with its own plan.
 - **Git:** the user is learning git and runs commit, merge and push themselves. Give them the commands. Vercel puts `main` online after each push.
 - **Play it:** terminal: `dotnet run`. Web: `dotnet run --project web`, then open http://localhost:5029
 - **How the code is split:**
@@ -13,8 +13,9 @@
 - **Decisions:**
   - Sizes: terminal 100x30 (set in `Program.cs`). The web version picks its grid from the screen size (`GridFor` in `Home.razor`): at least 40x26, or 40x28 on touch screens. It only changes size on the title screen or at "play again", never during a game.
   - Top text stays 2 columns from the sides (1 on phones) and 1 row from the top. Stars still show there. The wave number stays in the right corner, ships to its left (at most 5 on phones).
-  - Touch: drag to move, fires while touching, tap to start, `[ PAUSE ]` and `[ QUIT ]` buttons at the top (`Game.Touch.cs`). Switching tabs or apps pauses the game.
-  - On the web, quitting shows the goodbye screen and then the title. The high score resets on reload.
+  - The ship flies from the bottom up to the top row of aliens (the user chose almost the whole screen). Touching any alien costs a life, except while "GET READY" shows, because a new wave is flying in then.
+  - Touch: drag to move (the ship floats 3 rows above the finger), fires while touching, tap to start, `[ PAUSE ]` and `[ QUIT ]` buttons at the top (`Game.Touch.cs`). Switching tabs or apps pauses the game.
+  - On the web, quitting on the title screen says goodbye and closes the page. If the browser refuses (a tab with other pages in its history), an end screen stays up. Quitting in a game goes back to the title. The high score resets on reload.
 - **Versions, all in this one repo:** 1. installable web page (built), 2. real APK in C# (`android/`), 3. Godot APK (`godot/`). 2 and 3 each get their own plan later. `.apk` files go on GitHub Releases, not in commits. Ask before `dotnet workload install android`.
 - **Logo:** `logo/star-swarm.png` is the original (the user made it with an AI). The icons in `web/wwwroot/icons/` are made from it. If an icon changes, give it a new file name, or browsers keep showing the old one.
 - **Offline play:** `web/wwwroot/service-worker.published.js` saves the game on the device (`service-worker.js` does nothing, for developing). App name and icons: `manifest.webmanifest`. Keep the `\` in the `ServiceWorker` line of `StarSwarm.Web.csproj`; with `/` the offline part silently stops working. Players get a new version after fully closing and reopening the game.
@@ -27,7 +28,7 @@ It's my first C# project. I'm using it to learn C# with the lessons in `LEARN-CS
 
 - GitHub: https://github.com/galla-boragay/star-swarm (dev account)
 - To play: open a terminal in this folder and type `dotnet run`
-- Controls: ←/→ or A/D to move, Space to fire, P to pause, Q to quit, Enter to start
+- Controls: arrow keys or W/A/S/D to move, Space to fire, P to pause, Q to quit, Enter to start
 
 ## Where everything is
 

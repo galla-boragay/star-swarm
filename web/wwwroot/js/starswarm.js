@@ -8,7 +8,7 @@ window.starSwarm = {
             "#0C0C0C", "#0037DA", "#13A10E", "#3A96DD", "#C50F1F", "#881798", "#C19C00", "#CCCCCC",
             "#767676", "#3B78FF", "#16C60C", "#61D6D6", "#E74856", "#B4009E", "#F9F1A5", "#F2F2F2",
         ];
-        const gameKeys = ["arrowleft", "arrowright", "a", "d", " ", "enter", "p", "q", "escape"];
+        const gameKeys = ["arrowleft", "arrowright", "arrowup", "arrowdown", "w", "a", "s", "d", " ", "enter", "p", "q", "escape"];
 
         const canvas = document.getElementById("screen");
         const pen = canvas.getContext("2d");
@@ -55,6 +55,7 @@ window.starSwarm = {
                 paint(frame.text);
                 lastText = frame.text;
             }
+            if (frame.close) window.close();                  // the browser may refuse; C# handles that
             requestAnimationFrame(nextFrame);
         }
 
@@ -77,15 +78,16 @@ window.starSwarm = {
             const box = canvas.getBoundingClientRect();
             return (e.clientY - box.top) / box.height * rows;
         };
+        const steer = e => game.invokeMethod("TouchMove", columnUnder(e), rowUnder(e));
         window.addEventListener("pointerdown", e => {
             if (e.button !== 0) return;
             const maySteer = game.invokeMethod("Tap", columnUnder(e), rowUnder(e));
             if (!maySteer || finger !== null) return;
             finger = e.pointerId;
-            game.invokeMethod("TouchMove", columnUnder(e));
+            steer(e);
         });
         window.addEventListener("pointermove", e => {
-            if (e.pointerId === finger) game.invokeMethod("TouchMove", columnUnder(e));
+            if (e.pointerId === finger) steer(e);
         });
         const letGo = e => {
             if (e.pointerId !== finger) return;
